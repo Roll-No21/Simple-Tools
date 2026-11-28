@@ -1,9 +1,11 @@
 # Simple Tools
 
 A small, quiet website for the little tasks of an ordinary day — the date, the time,
-a sum, a colour. Plain HTML, CSS and JavaScript: no build step, no framework, no trackers.
+a sum, a colour, the price of things. Plain HTML, CSS and JavaScript: no build step,
+no framework, no trackers.
 
-Every page is its own HTML file, and the header menu links them together.
+Every page is its own HTML file, the header menu links them together, and **all of it
+works with no internet** once the page has loaded once.
 
 ## Pages
 
@@ -11,11 +13,28 @@ Every page is its own HTML file, and the header menu links them together.
 | --- | --- | --- |
 | Home | `index.html` | Greeting, live clock and **favourite pages at the top**. Star any tool to pin it. |
 | Date | `date.html` | Today's day and **month in numbers**, week number, day of the year, a month calendar, and a collapsible list of **all 12 months with their last day** (Feb shows 29 in leap years). |
-| Special day | `special.html` | **Is today special?** Checks a built-in list of world days (offline) and asks Wikipedia for holidays and “on this day” notes (online). Also lists the next six world days. |
+| Special day | `special.html` | **Is today special?** A built-in list of world days (offline) plus Wikipedia holidays and “on this day” notes (online). Lists the next six world days. |
 | 24 → 12 | `time-12h.html` | Converts **24-hour time to 12-hour AM/PM** and back, in words too, plus a reference table for the whole day. |
 | Time zones | `time-zones.html` | Converts **your time to UTC and other cities**, with daylight saving handled by the browser. Add or remove places (up to 8). |
 | Calculator | `calculator.html` | **Standard, scientific and percentage** modes. Percentage mode draws the answer as a **progress bar**. History keeps the last 20 sums. |
 | Colours | `colors.html` | Pick a colour and **copy the code** as HEX, RGB, HSL, HSV or CMYK, with shades, a readability check and a saved palette. |
+| Shopping | `shopping.html` | **Price per kg, pound, gram or ounce**; the cost of the quantity you want; what is left of **your budget**; a saved list of sums; and a “which pack is cheaper” comparison. |
+| Discount | `discount.html` | Printed price and a discount in **percent or rupees** → the price you pay, the money you save, and the real discount. Saved list of sums. |
+| Money | `currency.html` | **Any currency to any currency**, with USD, EUR and INR always on screen. Rates are fetched once and **saved for offline use**. |
+
+## Offline
+
+A service worker (`sw.js`) caches every page, stylesheet, script and background image
+the first time you visit, so afterwards the whole site opens with no connection:
+
+| Page | Offline behaviour |
+| --- | --- |
+| Home, Date, 24 → 12, Time zones, Calculator, Colours, Shopping, Discount | Fully working |
+| Money | Works from the rates saved on your device; a “saved rates” date is shown |
+| Special day | The built-in world days, the verdict and “coming up” work; the Wikipedia lists show their offline note |
+
+A small pill in the bottom-left corner says when you are offline. Rates and Wikipedia
+requests are never cached by the service worker — only the site's own files are.
 
 ## Saved in the browser
 
@@ -25,19 +44,24 @@ Nothing is sent anywhere. These keys are kept in `localStorage`:
 | --- | --- | --- |
 | Favourite pages | `st.favs` | 6 |
 | Calculator history | `st.calcHistory` | 20 entries |
+| Shopping sums (“noted below”) | `st.shoppingList` | 20 entries |
+| Discount sums | `st.discountList` | 20 entries |
+| Money conversions | `st.conversions` | 12 entries |
+| Saved exchange rates | `st.rates` | 1 set |
+| Last money pair | `st.moneyPair` | 1 |
 | Button colour (accent) | `st.accent` | 1 |
 | Light / dark choice | `st.theme` | 1 |
 | Saved colour palette | `st.colors` | 12 |
 | Added time zones | `st.zones` | 8 |
 
-The ⚙ button in the header changes the button colour and light/dark mode, and can reset
-all saved data. The star on the home page manages favourites, and the calculator's
-history is cleared from its own “Clear” button.
+Because every list has a cap, the saved data stays small. The ⚙ button in the header
+changes the button colour and light/dark mode, and can reset all saved data.
 
 ## Design
 
-* A slow, crossfading **background image** (three images, each gently zooming) with a
-  soft veil for readability.
+* A slow, crossfading **background photograph**: three `<img>` elements in a fixed
+  layer behind the content, each crossfading and gently zooming, under a light veil so
+  the cards stay readable.
 * Warm, paper-like cards that become dark glass in dark mode. The theme follows the
   device setting until you choose one.
 * One accent colour drives every button, chip and highlight.
@@ -52,8 +76,8 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-Opening `index.html` directly from disk mostly works too, except the “Special day”
-internet lists, which need a normal `http://` origin.
+Serve over `http://localhost` (or HTTPS) so the service worker can install — opening
+the files directly with `file://` still works, only offline caching is skipped.
 
 ## How some things work
 
@@ -62,19 +86,29 @@ internet lists, which need a normal `http://` origin.
   and the constants `π` and `e`. Trigonometry follows the DEG / RAD button.
 * **Time zones** use `Intl.DateTimeFormat`, so offsets (including UTC +05:30 style zones)
   and daylight saving come from the browser's own database.
+* **Unit prices** turn everything into a price per gram (1 kg = 1000 g,
+  1 lb = 453.59237 g, 1 oz = 28.3495 g), then multiply by the grams you want.
+* **Exchange rates** come from [open.er-api.com](https://www.exchangerate-api.com) when
+  there is a connection, are cached with a timestamp, and fall back to a built-in
+  approximate table if the page has never been online.
 * **Special days** combine a fixed list of world days with a few calendar rules
   (Mother's Day, Father's Day, Thanksgiving, Easter and others). Wikipedia's
-  [On this day API](https://api.wikimedia.org/wiki/Feed_API) fills in extra holidays and
-  history when there is a connection.
+  [On this day API](https://api.wikimedia.org/wiki/Feed_API) adds holidays and history.
 
 ## Files
 
 ```
-index.html  date.html  special.html  time-12h.html
-time-zones.html  calculator.html  colors.html
+index.html  date.html  special.html  time-12h.html  time-zones.html
+calculator.html  colors.html  shopping.html  discount.html  currency.html
+sw.js  manifest.webmanifest
 assets/css/style.css
-assets/js/common.js        shared: storage, theme, favourites, background
+assets/js/common.js        shared: storage, theme, favourites, background, offline badge
 assets/js/home.js  date.js  special.js
 assets/js/time12.js  timezones.js  calculator.js  colors.js
+assets/js/shopping.js  discount.js  currency.js
 assets/img/bg-*.jpg        background photographs
+assets/img/icon.svg        app icon
 ```
+
+When you change any file, bump `CACHE` in `sw.js` so returning visitors get the new
+version instead of the cached one.
