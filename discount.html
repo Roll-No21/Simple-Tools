@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Discount calculator · Simple Tools</title>
+  <meta name="description" content="Enter the printed price and the discount to see what you pay and how much money you save. Works with percent or rupees off.">
+  <meta name="theme-color" content="#e9e3da">
+  <script>
+    /* set the look before the first paint so there is no colour flash */
+    try {
+      var stTheme = JSON.parse(localStorage.getItem("st.theme") || "null");
+      var stAccent = JSON.parse(localStorage.getItem("st.accent") || "null");
+      if (stTheme === "dark" || (!stTheme && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+      if (stAccent) document.documentElement.style.setProperty("--accent", stAccent);
+    } catch (err) { /* private mode, carry on */ }
+  </script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%236b8f71'/%3E%3Cpath d='M50 18a32 32 0 0 1 0 64z' fill='%23fffdf8'/%3E%3C/svg%3E">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-page="discount">
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark">◐</span><span>Simple Tools</span></a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html" data-nav="home">Home</a>
+        <a href="date.html" data-nav="date">Date</a>
+        <a href="special.html" data-nav="special">Special day</a>
+        <a href="time-12h.html" data-nav="time12">24 → 12</a>
+        <a href="time-zones.html" data-nav="zones">Time zones</a>
+        <a href="calculator.html" data-nav="calc">Calculator</a>
+        <a href="colors.html" data-nav="colors">Colours</a>
+        <a href="shopping.html" data-nav="shopping">Shopping</a>
+        <a href="discount.html" data-nav="discount">Discount</a>
+        <a href="currency.html" data-nav="currency">Money</a>
+      </nav>
+      <div class="header-tools">
+        <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch theme"></button>
+        <button class="icon-btn" id="settingsBtn" type="button" aria-label="Appearance settings"></button>
+      </div>
+    </div>
+  </header>
+  <div class="settings" id="settingsPanel" hidden></div>
+
+  <main class="wrap">
+
+    <section class="card" aria-labelledby="pageTitle">
+      <p class="hero-greet">Discount</p>
+      <h1 class="hero-title" id="pageTitle" style="font-size:clamp(1.4rem,3.6vw,1.9rem)">What will it really cost?</h1>
+      <p class="muted" style="margin:6px 0 16px">Type the printed price and the discount — the price you pay and the money you save appear as you type.</p>
+
+      <div class="row">
+        <div class="field" style="flex:1 1 170px">
+          <label for="printed">Printed price (₹)</label>
+          <input class="input" id="printed" type="number" min="0" step="any" inputmode="decimal" value="1200">
+        </div>
+        <div class="field" style="flex:1 1 130px">
+          <label for="discValue">Discount</label>
+          <input class="input" id="discValue" type="number" min="0" step="any" inputmode="decimal" value="25">
+        </div>
+        <div class="field" style="flex:0 0 auto">
+          <label>Given as</label>
+          <div class="seg" id="discType" role="group" aria-label="Discount type">
+            <button type="button" data-type="pct" aria-selected="true">% off</button>
+            <button type="button" data-type="flat" aria-selected="false">₹ off</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="unit-strip" id="quickChips" role="group" aria-label="Common discounts">
+        <button class="unit-chip" type="button" data-quick="5"><strong>5%</strong></button>
+        <button class="unit-chip" type="button" data-quick="10"><strong>10%</strong></button>
+        <button class="unit-chip" type="button" data-quick="20"><strong>20%</strong></button>
+        <button class="unit-chip" type="button" data-quick="30"><strong>30%</strong></button>
+        <button class="unit-chip" type="button" data-quick="50"><strong>50%</strong></button>
+        <button class="unit-chip" type="button" data-quick="70"><strong>70%</strong></button>
+      </div>
+
+      <div class="result-panel">
+        <div class="result-stat lead">
+          <span class="stat-label">You pay</span>
+          <span class="stat-value" id="finalOut">₹900.00</span>
+          <span class="stat-note" id="finalNote">25% off ₹1,200.00</span>
+        </div>
+        <div class="result-stat">
+          <span class="stat-label">You save</span>
+          <span class="stat-value" id="savedOut">₹300.00</span>
+          <span class="stat-note" id="savedNote">off the printed price</span>
+        </div>
+        <div class="result-stat">
+          <span class="stat-label">Real discount</span>
+          <span class="stat-value" id="pctOut">25%</span>
+          <span class="stat-note" id="pctNote">of the printed price</span>
+        </div>
+      </div>
+
+      <div class="bar"><div class="bar-fill" id="discBar"></div></div>
+      <p class="hint" style="margin:8px 0 18px" id="discNote">—</p>
+
+      <div class="row">
+        <button class="btn btn-primary" id="saveBtn" type="button">Calculate &amp; note it below</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">Start again</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="historyTitle">
+      <div class="section-head">
+        <h2 id="historyTitle">Noted below</h2>
+        <div class="row" style="gap:8px;align-items:center">
+          <span class="hint" id="noteCount">0 of 20 kept</span>
+          <button class="btn btn-sm btn-ghost" id="clearNotes" type="button">Clear all</button>
+        </div>
+      </div>
+      <div class="note-list" id="noteList"></div>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size:1.02rem;margin-bottom:8px">How the saving is counted</h2>
+      <p class="small muted" style="margin:0 0 6px">
+        Percent off: <span class="mono">price × (discount ÷ 100)</span> is the saving, and the rest is
+        what you pay. Rupees off: the saving is the flat amount, and the “real discount” tells you what
+        that flat amount was as a percentage — which is why a ₹300 cut feels different on a ₹1,000 shirt
+        and a ₹5,000 one.
+      </p>
+      <p class="small muted" style="margin:0">
+        A discount can never be more than the price, so the saving is capped at the printed price.
+      </p>
+    </section>
+
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>Simple Tools · discount sums are saved on this device</p>
+  </footer>
+
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/discount.js"></script>
+</body>
+</html>

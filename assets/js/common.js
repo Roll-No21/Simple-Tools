@@ -12,7 +12,10 @@
     history: 20, // calculator history entries
     colors: 12, // saved colour chips
     zones: 8, // added time zones
-    favs: 6 // favourite tools on the home page
+    favs: 6, // favourite tools on the home page
+    shopping: 20, // noted shopping sums
+    discounts: 20, // saved discount sums
+    conversions: 12 // saved money conversions
   };
 
   /* ---------------- storage ---------------- */
@@ -187,6 +190,18 @@
       '<path d="M12 3.2s6 6.7 6 10.9a6 6 0 0 1-12 0C6 9.9 12 3.2 12 3.2z"/>',
     star:
       '<path d="M12 3.6l2.6 5.5 6 .9-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 10l6-.9z"/>',
+    bag:
+      '<path d="M5.6 8h12.8l1.1 12.2a1.4 1.4 0 0 1-1.4 1.5H5.9a1.4 1.4 0 0 1-1.4-1.5z"/><path d="M9 8V6.2a3 3 0 0 1 6 0V8"/>',
+    tag:
+      '<path d="M20.4 13.1l-7.3 7.3a2 2 0 0 1-2.8 0l-6.7-6.7A2 2 0 0 1 3 12.3V5.2A2.2 2.2 0 0 1 5.2 3h7.1c.6 0 1.1.2 1.5.6l6.6 6.6a2 2 0 0 1 0 2.9z"/><circle cx="7.6" cy="7.6" r="1.3"/>',
+    coins:
+      '<ellipse cx="12" cy="6.4" rx="7" ry="3"/><path d="M5 6.4v5.2c0 1.7 3.1 3 7 3s7-1.3 7-3V6.4"/><path d="M5 11.6v5.2c0 1.7 3.1 3 7 3s7-1.3 7-3v-5.2"/>',
+    copy:
+      '<rect x="9" y="9" width="11.5" height="11.5" rx="2.2"/><path d="M15.5 6.6V5.2A2.2 2.2 0 0 0 13.3 3H5.2A2.2 2.2 0 0 0 3 5.2v8.1a2.2 2.2 0 0 0 2.2 2.2h1.4"/>',
+    swap:
+      '<path d="M4 8h13m0 0-3.2-3.2M17 8l-3.2 3.2"/><path d="M20 16H7m0 0 3.2-3.2M7 16l3.2 3.2"/>',
+    download:
+      '<path d="M12 4v10m0 0 3.6-3.6M12 14l-3.6-3.6"/><path d="M5 16.5v1.8A1.7 1.7 0 0 0 6.7 20h10.6a1.7 1.7 0 0 0 1.7-1.7v-1.8"/>',
     palette:
       '<path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.4 0 2-.9 2-1.9 0-1.3-1-1.6-1-2.7 0-.9.7-1.4 1.7-1.4h1.8A4 4 0 0 0 20.5 10c0-3.7-3.8-6.5-8.5-6.5z"/><circle cx="8" cy="10" r="0.9"/><circle cx="11" cy="7.4" r="0.9"/><circle cx="15" cy="8.2" r="0.9"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M18.6 5.4l-1.4 1.4M6.8 17.2l-1.4 1.4"/>',
@@ -235,6 +250,27 @@
       desc: "Copy a colour as HEX, RGB, HSL, HSV or CMYK in one tap.",
       href: "colors.html",
       icon: "droplet"
+    },
+    {
+      id: "shopping",
+      name: "Shopping & unit price",
+      desc: "Price per kg, pound or gram — the cost of the quantity you want, checked against your budget.",
+      href: "shopping.html",
+      icon: "bag"
+    },
+    {
+      id: "discount",
+      name: "Discount",
+      desc: "Printed price minus a discount: what you pay and what you save.",
+      href: "discount.html",
+      icon: "tag"
+    },
+    {
+      id: "currency",
+      name: "Money converter",
+      desc: "Any currency to any currency — dollars, euros, rupees and more.",
+      href: "currency.html",
+      icon: "coins"
     }
   ];
 
@@ -453,6 +489,38 @@
     });
   }
 
+  /* ---------------- offline badge ---------------- */
+
+  function initOfflineBadge() {
+    var badge = document.createElement("div");
+    badge.className = "offline-badge";
+    badge.setAttribute("role", "status");
+    badge.innerHTML = icon("download") + "<span>Offline — everything here is saved</span>";
+    badge.hidden = navigator.onLine !== false;
+    document.body.appendChild(badge);
+
+    function sync() {
+      var offline = navigator.onLine === false;
+      badge.hidden = !offline;
+      if (!offline) toast("Back online");
+    }
+
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+  }
+
+  /* ---------------- service worker (offline pages) ---------------- */
+
+  function initServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    if (location.protocol === "file:") return;
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {
+        /* offline support is a bonus, never a blocker */
+      });
+    });
+  }
+
   /* ---------------- boot ---------------- */
 
   applyTheme(readTheme());
@@ -462,6 +530,8 @@
     initBackground();
     markActiveNav();
     initThemeButtons();
+    initOfflineBadge();
+    initServiceWorker();
   }
 
   if (document.readyState === "loading") {
