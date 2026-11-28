@@ -362,10 +362,22 @@
     var bg = document.createElement("div");
     bg.className = "bg";
     bg.setAttribute("aria-hidden", "true");
+
+    // real <img> elements: easy to see in devtools, and they cannot be
+    // hidden by a background colour painted over them
     BG_IMAGES.forEach(function (src, i) {
       var layer = document.createElement("div");
       layer.className = "bg-layer" + (i === 0 ? " is-active" : "");
-      layer.style.backgroundImage = 'url("' + src + '")';
+
+      var img = document.createElement("img");
+      img.src = src;
+      img.alt = "";
+      img.decoding = "async";
+      img.setAttribute("aria-hidden", "true");
+      if (i === 0) img.setAttribute("fetchpriority", "high");
+      else img.loading = "lazy";
+
+      layer.appendChild(img);
       bg.appendChild(layer);
     });
     var veil = document.createElement("div");

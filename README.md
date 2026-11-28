@@ -59,8 +59,9 @@ changes the button colour and light/dark mode, and can reset all saved data.
 
 ## Design
 
-* A slow, crossfading **background image** (three images, each gently zooming) with a
-  soft veil for readability.
+* A slow, crossfading **background photograph**: three `<img>` elements in a fixed
+  layer behind the content, each crossfading and gently zooming, under a light veil so
+  the cards stay readable.
 * Warm, paper-like cards that become dark glass in dark mode. The theme follows the
   device setting until you choose one.
 * One accent colour drives every button, chip and highlight.
