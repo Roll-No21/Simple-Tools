@@ -120,9 +120,12 @@
     return ST.pad2(n);
   }
 
+  var NICE_NAME = { Calcutta: "Kolkata", Saigon: "Ho Chi Minh City", Rangoon: "Yangon" };
+
   function cityOf(zone) {
-    if (zone === "UTC") return "UTC";
-    return zone.split("/").pop().replace(/_/g, " ");
+    if (zone === "UTC" || zone === "Etc/UTC") return "UTC";
+    var city = zone.split("/").pop().replace(/_/g, " ");
+    return NICE_NAME[city] || city;
   }
 
   function offsetLabel(minutes) {
@@ -335,8 +338,8 @@
       : pad2(hour) + ":" + pad2(minute) + ":" + pad2(second);
 
     el("localClock").textContent = main;
-    el("localZone").textContent =
-      LOCAL.replace(/_/g, " ") + " · this is your device's time zone";
+    el("localZone").textContent = cityOf(LOCAL) + " · this is your device's time zone";
+    el("localZone").title = LOCAL;
     el("localOffset").innerHTML = "You are at <strong>" + offsetLabel(offset) + "</strong>";
     el("localDate").textContent = dateIn(now, LOCAL);
     el("localOther").innerHTML = "Also <strong>" +
