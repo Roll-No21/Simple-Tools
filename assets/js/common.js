@@ -224,18 +224,11 @@
       icon: "spark"
     },
     {
-      id: "time12",
-      name: "24h → 12h",
-      desc: "Turn 24-hour time into AM/PM, and 12-hour time back again.",
-      href: "time-12h.html",
-      icon: "clock"
-    },
-    {
       id: "zones",
-      name: "Time zones",
-      desc: "Convert your time to UTC and to cities around the world.",
+      name: "Time & zones",
+      desc: "Your time now, a 24h ↔ 12h converter, and the clock in every place you add.",
       href: "time-zones.html",
-      icon: "globe"
+      icon: "clock"
     },
     {
       id: "calc",
@@ -501,6 +494,136 @@
     });
   }
 
+
+  /* ---------------- money ---------------- */
+
+  var MONEY = [
+    { code: "INR", symbol: "₹", name: "Indian rupee" },
+    { code: "USD", symbol: "$", name: "US dollar" },
+    { code: "EUR", symbol: "€", name: "Euro" },
+    { code: "GBP", symbol: "£", name: "British pound" },
+    { code: "AED", symbol: "د.إ", name: "UAE dirham" },
+    { code: "AUD", symbol: "A$", name: "Australian dollar" },
+    { code: "BDT", symbol: "৳", name: "Bangladeshi taka" },
+    { code: "BRL", symbol: "R$", name: "Brazilian real" },
+    { code: "CAD", symbol: "C$", name: "Canadian dollar" },
+    { code: "CHF", symbol: "CHF", name: "Swiss franc" },
+    { code: "CNY", symbol: "¥", name: "Chinese yuan" },
+    { code: "EGP", symbol: "E£", name: "Egyptian pound" },
+    { code: "IDR", symbol: "Rp", name: "Indonesian rupiah" },
+    { code: "JPY", symbol: "¥", name: "Japanese yen" },
+    { code: "KES", symbol: "KSh", name: "Kenyan shilling" },
+    { code: "KRW", symbol: "₩", name: "South Korean won" },
+    { code: "LKR", symbol: "Rs", name: "Sri Lankan rupee" },
+    { code: "MXN", symbol: "MX$", name: "Mexican peso" },
+    { code: "MYR", symbol: "RM", name: "Malaysian ringgit" },
+    { code: "NGN", symbol: "₦", name: "Nigerian naira" },
+    { code: "NPR", symbol: "Rs", name: "Nepalese rupee" },
+    { code: "NZD", symbol: "NZ$", name: "New Zealand dollar" },
+    { code: "PHP", symbol: "₱", name: "Philippine peso" },
+    { code: "PKR", symbol: "Rs", name: "Pakistani rupee" },
+    { code: "SAR", symbol: "SR", name: "Saudi riyal" },
+    { code: "SGD", symbol: "S$", name: "Singapore dollar" },
+    { code: "THB", symbol: "฿", name: "Thai baht" },
+    { code: "TRY", symbol: "₺", name: "Turkish lira" },
+    { code: "VND", symbol: "₫", name: "Vietnamese dong" },
+    { code: "ZAR", symbol: "R", name: "South African rand" }
+  ];
+
+  var REGION_MONEY = {
+    IN: "INR", US: "USD", GB: "GBP", AE: "AED", AU: "AUD", BD: "BDT", BR: "BRL",
+    CA: "CAD", CH: "CHF", CN: "CNY", EG: "EGP", ID: "IDR", JP: "JPY", KE: "KES",
+    KR: "KRW", LK: "LKR", MX: "MXN", MY: "MYR", NG: "NGN", NP: "NPR", NZ: "NZD",
+    PH: "PHP", PK: "PKR", SA: "SAR", SG: "SGD", TH: "THB", TR: "TRY", VN: "VND",
+    ZA: "ZAR", DE: "EUR", FR: "EUR", ES: "EUR", IT: "EUR", NL: "EUR", BE: "EUR",
+    AT: "EUR", IE: "EUR", PT: "EUR", FI: "EUR", GR: "EUR", SK: "EUR", SI: "EUR",
+    LT: "EUR", LV: "EUR", EE: "EUR", LU: "EUR", MT: "EUR", CY: "EUR", HR: "EUR"
+  };
+
+  var TZ_MONEY = {
+    "Asia/Kolkata": "INR", "Asia/Calcutta": "INR", "Asia/Dubai": "AED",
+    "Europe/London": "GBP", "America/New_York": "USD", "America/Chicago": "USD",
+    "America/Denver": "USD", "America/Phoenix": "USD", "America/Los_Angeles": "USD",
+    "Asia/Tokyo": "JPY", "Asia/Singapore": "SGD", "Asia/Shanghai": "CNY",
+    "Asia/Hong_Kong": "CNY", "Australia/Sydney": "AUD", "Australia/Melbourne": "AUD",
+    "Europe/Paris": "EUR", "Europe/Berlin": "EUR", "Europe/Madrid": "EUR",
+    "Europe/Rome": "EUR", "Europe/Amsterdam": "EUR", "Asia/Karachi": "PKR",
+    "Asia/Dhaka": "BDT", "Asia/Colombo": "LKR", "Asia/Kathmandu": "NPR",
+    "Africa/Lagos": "NGN", "Africa/Nairobi": "KES", "Africa/Cairo": "EGP",
+    "America/Sao_Paulo": "BRL", "America/Mexico_City": "MXN", "Asia/Jakarta": "IDR",
+    "Asia/Manila": "PHP", "Asia/Bangkok": "THB", "Asia/Seoul": "KRW",
+    "Asia/Riyadh": "SAR", "Africa/Johannesburg": "ZAR", "Europe/Istanbul": "TRY"
+  };
+
+  function currencyInfo(code) {
+    for (var i = 0; i < MONEY.length; i++) {
+      if (MONEY[i].code === code) return MONEY[i];
+    }
+    return MONEY[0];
+  }
+
+  function isKnownCurrency(code) {
+    for (var i = 0; i < MONEY.length; i++) {
+      if (MONEY[i].code === code) return true;
+    }
+    return false;
+  }
+
+  /** last choice, else the country hinted by the language or time zone */
+  function guessCurrency() {
+    var saved = store.get("currency", null);
+    if (saved && isKnownCurrency(saved)) return saved;
+
+    try {
+      var language = navigator.language || navigator.userLanguage || "";
+      var region = (language.split("-")[1] || "").toUpperCase();
+      if (REGION_MONEY[region]) return REGION_MONEY[region];
+    } catch (e) {
+      /* ignore */
+    }
+
+    try {
+      var zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (TZ_MONEY[zone]) return TZ_MONEY[zone];
+    } catch (e) {
+      /* ignore */
+    }
+
+    return "USD";
+  }
+
+  function setCurrency(code) {
+    if (isKnownCurrency(code)) {
+      store.set("currency", code);
+      return true;
+    }
+    return false;
+  }
+
+  /** money(12.5) or money(12.5, { code: "USD", decimals: 0 }) */
+  function money(value, options) {
+    var opts = options || {};
+    var code = opts.code || guessCurrency();
+    if (typeof value !== "number" || !isFinite(value)) return "—";
+
+    var digits = typeof opts.decimals === "number"
+      ? opts.decimals
+      : value === 0 || Math.abs(value) >= 1
+        ? 2
+        : Math.abs(value) >= 0.01 ? 3 : 4;
+
+    try {
+      return new Intl.NumberFormat(undefined, {
+        style: "currency",
+        currency: code,
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      }).format(value);
+    } catch (e) {
+      return currencyInfo(code).symbol + value.toFixed(digits);
+    }
+  }
+
   /* ---------------- offline badge ---------------- */
 
   function initOfflineBadge() {
@@ -568,6 +691,11 @@
     dayOfYear: dayOfYear,
     isoWeek: isoWeek,
     hexToRgb: hexToRgb,
+    MONEY: MONEY,
+    currencyInfo: currencyInfo,
+    currency: guessCurrency,
+    setCurrency: setCurrency,
+    money: money,
     applyAccent: applyAccent,
     applyTheme: applyTheme,
     readTheme: readTheme

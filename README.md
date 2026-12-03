@@ -14,12 +14,11 @@ works with no internet** once the page has loaded once.
 | Home | `index.html` | Greeting, live clock and **favourite pages at the top**. Star any tool to pin it. |
 | Date | `date.html` | Today's day and **month in numbers**, week number, day of the year, a month calendar, and a collapsible list of **all 12 months with their last day** (Feb shows 29 in leap years). |
 | Special day | `special.html` | **Is today special?** A built-in list of world days (offline) plus Wikipedia holidays and “on this day” notes (online). Lists the next six world days. |
-| 24 → 12 | `time-12h.html` | Converts **24-hour time to 12-hour AM/PM** and back, in words too, plus a reference table for the whole day. |
-| Time zones | `time-zones.html` | Converts **your time to UTC and other cities**, with daylight saving handled by the browser. Add or remove places (up to 8). |
+| Time | `time-zones.html` | **One page for time.** Your own clock at the top, a **24h ↔ 12h converter** (in words too), the clock in every place you add, a **world map** with a dot per place, and a link to Hammer Time. Places can be added **by city or by a ± offset** such as `+5:30`, each with a **name you choose**. |
 | Calculator | `calculator.html` | **Standard, scientific and percentage** modes. Percentage mode draws the answer as a **progress bar**. History keeps the last 20 sums. |
 | Colours | `colors.html` | Pick a colour and **copy the code** as HEX, RGB, HSL, HSV or CMYK, with shades, a readability check and a saved palette. |
-| Shopping | `shopping.html` | **Price per kg, pound, gram or ounce**; the cost of the quantity you want; what is left of **your budget**; a saved list of sums; and a “which pack is cheaper” comparison. |
-| Discount | `discount.html` | Printed price and a discount in **percent or rupees** → the price you pay, the money you save, and the real discount. Saved list of sums. |
+| Shopping | `shopping.html` | Four boxes and two answers: **price, unit, budget, how much you want** → *you need to pay* and *money left*. The **currency** follows your country and remembers your last choice. Every change is noted automatically; clearing the history asks first. Unit prices and a “which pack is cheaper” comparison sit in a folded **Advanced** panel. |
+| Discount | `discount.html` | Printed price and a discount in **percent or money off** → the price you pay, the money you save, and the real discount. Same switchable currency. Saved list of sums. |
 | Money | `currency.html` | **Any currency to any currency**, with USD, EUR and INR always on screen. Rates are fetched once and **saved for offline use**. |
 
 ## Offline
@@ -29,7 +28,7 @@ the first time you visit, so afterwards the whole site opens with no connection:
 
 | Page | Offline behaviour |
 | --- | --- |
-| Home, Date, 24 → 12, Time zones, Calculator, Colours, Shopping, Discount | Fully working |
+| Home, Date, Time, Calculator, Colours, Shopping, Discount | Fully working |
 | Money | Works from the rates saved on your device; a “saved rates” date is shown |
 | Special day | The built-in world days, the verdict and “coming up” work; the Wikipedia lists show their offline note |
 
@@ -52,7 +51,10 @@ Nothing is sent anywhere. These keys are kept in `localStorage`:
 | Button colour (accent) | `st.accent` | 1 |
 | Light / dark choice | `st.theme` | 1 |
 | Saved colour palette | `st.colors` | 12 |
-| Added time zones | `st.zones` | 8 |
+| Added places (time page) | `st.zonesV2` | 8 |
+| 24h / 12h preference | `st.use12` | 1 |
+| Time-zone used for “a particular time” | `st.srcZone` | 1 |
+| Chosen currency (shopping, discount) | `st.currency` | 1 |
 
 Because every list has a cap, the saved data stays small. The ⚙ button in the header
 changes the button colour and light/dark mode, and can reset all saved data.
@@ -91,6 +93,8 @@ the files directly with `file://` still works, only offline caching is skipped.
 * **Exchange rates** come from [open.er-api.com](https://www.exchangerate-api.com) when
   there is a connection, are cached with a timestamp, and fall back to a built-in
   approximate table if the page has never been online.
+* **Time zones** use the browser's `Intl` data, so daylight saving is always correct;
+  a place added as an offset is simply the UTC time plus that offset.
 * **Special days** combine a fixed list of world days with a few calendar rules
   (Mother's Day, Father's Day, Thanksgiving, Easter and others). Wikipedia's
   [On this day API](https://api.wikimedia.org/wiki/Feed_API) adds holidays and history.
@@ -98,13 +102,13 @@ the files directly with `file://` still works, only offline caching is skipped.
 ## Files
 
 ```
-index.html  date.html  special.html  time-12h.html  time-zones.html
+index.html  date.html  special.html  time-zones.html
 calculator.html  colors.html  shopping.html  discount.html  currency.html
 sw.js  manifest.webmanifest
 assets/css/style.css
 assets/js/common.js        shared: storage, theme, favourites, background, offline badge
 assets/js/home.js  date.js  special.js
-assets/js/time12.js  timezones.js  calculator.js  colors.js
+assets/js/timezones.js  calculator.js  colors.js
 assets/js/shopping.js  discount.js  currency.js
 assets/img/bg-*.jpg        background photographs
 assets/img/icon.svg        app icon
