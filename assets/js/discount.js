@@ -10,18 +10,21 @@
 
   var discountType = "pct";
 
+  var currency = ST.currency();
+
   function money(value) {
-    if (typeof value !== "number" || !isFinite(value)) return "—";
-    try {
-      return new Intl.NumberFormat("en-IN", {
-        style: "currency",
-        currency: "INR",
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      }).format(value);
-    } catch (err) {
-      return "₹" + value.toFixed(2);
-    }
+    return ST.money(value, { code: currency });
+  }
+
+  function fillCurrency() {
+    var select = el("currency");
+    if (!select) return;
+    select.innerHTML = ST.MONEY.map(function (coin) {
+      return '<option value="' + coin.code + '">' + coin.symbol + " " + coin.code + "</option>";
+    }).join("");
+    select.value = currency;
+    var flat = el("flatCur");
+    if (flat) flat.textContent = ST.currencyInfo(currency).symbol;
   }
 
   function valueOf(id) {
@@ -224,6 +227,17 @@
     render();
     el("printed").focus();
   });
+
+  fillCurrency();
+  if (el("currency")) {
+    el("currency").addEventListener("change", function () {
+      currency = el("currency").value;
+      ST.setCurrency(currency);
+      fillCurrency();
+      render();
+      ST.toast("Prices now in " + currency);
+    });
+  }
 
   render();
   renderNotes();

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Time zones · Simple Tools</title>
-  <meta name="description" content="Convert your local time to UTC and to cities around the world, with correct daylight-saving handling.">
+  <title>Time &amp; time zones · Simple Tools</title>
+  <meta name="description" content="Your time right now, a 24-hour to 12-hour converter, and the time in every place you add — with a map and custom offsets.">
   <meta name="theme-color" content="#e9e3da">
   <script>
     /* set the look before the first paint so there is no colour flash */
@@ -30,8 +30,7 @@
         <a href="index.html" data-nav="home">Home</a>
         <a href="date.html" data-nav="date">Date</a>
         <a href="special.html" data-nav="special">Special day</a>
-        <a href="time-12h.html" data-nav="time12">24 → 12</a>
-        <a href="time-zones.html" data-nav="zones">Time zones</a>
+        <a href="time-zones.html" data-nav="zones">Time</a>
         <a href="calculator.html" data-nav="calc">Calculator</a>
         <a href="colors.html" data-nav="colors">Colours</a>
         <a href="shopping.html" data-nav="shopping">Shopping</a>
@@ -48,75 +47,213 @@
 
   <main class="wrap">
 
-    <section class="card">
-      <p class="hero-greet">Your time, right now</p>
-      <div class="clock-big" id="localClock">—:—</div>
+    <section class="card" aria-labelledby="pageTitle">
+      <div class="section-head" style="align-items:flex-start">
+        <div>
+          <p class="hero-greet">Your time, right now</p>
+          <h1 class="hero-title clock-big" id="localClock" style="font-size:clamp(2rem,7vw,3.2rem)">—:—</h1>
+        </div>
+        <div class="seg small" role="group" aria-label="Clock format">
+          <button type="button" id="fmt24" aria-selected="true">24-hour</button>
+          <button type="button" id="fmt12" aria-selected="false">12-hour</button>
+        </div>
+      </div>
       <p class="clock-sub" id="localZone">—</p>
-      <div class="hero-chips" style="margin-top:14px">
+      <div class="hero-chips" style="margin:12px 0 0">
         <span class="chip" id="localOffset">UTC —</span>
         <span class="chip" id="localDate">—</span>
+        <span class="chip" id="localOther">—</span>
       </div>
     </section>
 
     <section class="card" aria-labelledby="convTitle">
       <div class="section-head">
-        <h2 id="convTitle">Convert a time</h2>
-        <div class="seg" role="group" aria-label="Time format">
-          <button type="button" id="fmt24" aria-selected="true">24-hour</button>
-          <button type="button" id="fmt12" aria-selected="false">12-hour</button>
+        <h2 id="convTitle">Turn a time into AM/PM</h2>
+        <div class="seg small" role="group" aria-label="Conversion direction">
+          <button type="button" id="tab24to12" aria-selected="true">24 → 12</button>
+          <button type="button" id="tab12to24" aria-selected="false">12 → 24</button>
         </div>
       </div>
 
-      <div class="row">
-        <div class="field" style="flex:2 1 240px">
-          <label for="srcZone">Time in</label>
-          <select class="select" id="srcZone"></select>
+      <div id="panel24to12">
+        <div class="row">
+          <div class="field" style="max-width:190px">
+            <label for="in24">24-hour time</label>
+            <input class="input" type="time" id="in24" value="23:45">
+          </div>
+          <button class="btn btn-sm btn-ghost" id="nowBtn" type="button">Use the current time</button>
+          <button class="btn btn-sm btn-ghost" id="copy12" type="button">Copy</button>
         </div>
-        <div class="field" style="max-width:180px">
-          <label for="srcDate">Date</label>
-          <input class="input" type="date" id="srcDate">
+        <div class="convert-out" style="margin-top:14px">
+          <span class="val" id="out12">11:45 PM</span>
+          <span class="muted" id="out12note">written as 23:45 in 24-hour time</span>
         </div>
-        <div class="field" style="max-width:140px">
-          <label for="srcTime">Time</label>
-          <input class="input" type="time" id="srcTime">
-        </div>
-        <button class="btn btn-sm btn-primary" id="nowBtn" type="button">Now</button>
+        <p class="hint" style="margin:10px 0 0" id="friendly12"></p>
       </div>
-      <p class="hint" style="margin:12px 0 0" id="srcStatus"></p>
+
+      <div id="panel12to24" hidden>
+        <div class="row">
+          <div class="field" style="max-width:110px">
+            <label for="inHour">Hour</label>
+            <select class="select" id="inHour"></select>
+          </div>
+          <div class="field" style="max-width:110px">
+            <label for="inMin">Minutes</label>
+            <input class="input" type="number" id="inMin" min="0" max="59" value="0" inputmode="numeric">
+          </div>
+          <div class="field" style="max-width:150px">
+            <label>Part of day</label>
+            <div class="seg small" id="ampm">
+              <button type="button" data-ampm="AM" aria-selected="true">AM</button>
+              <button type="button" data-ampm="PM" aria-selected="false">PM</button>
+            </div>
+          </div>
+        </div>
+        <div class="convert-out" style="margin-top:14px">
+          <span class="val" id="out24">23:45</span>
+          <span class="muted" id="out24note">in 24-hour time</span>
+        </div>
+        <p class="hint" style="margin:10px 0 0">12:00 AM is midnight, 12:00 PM is noon.</p>
+      </div>
     </section>
 
-    <section class="card" aria-labelledby="zonesTitle">
+    <section class="card" aria-labelledby="placesTitle">
       <div class="section-head">
-        <h2 id="zonesTitle">The same moment elsewhere</h2>
-        <span class="hint">saved in this browser</span>
+        <h2 id="placesTitle">Places, and where they are</h2>
+        <span class="hint">saved in this browser · up to 8</span>
       </div>
-      <div class="list" id="zoneList" style="gap:9px"></div>
 
-      <div class="row" style="margin-top:16px">
-        <div class="field" style="flex:1 1 240px">
-          <label for="addZone">Add another place</label>
-          <select class="select" id="addZone"></select>
-        </div>
-        <button class="btn btn-sm btn-primary" id="addBtn" type="button">Add</button>
-        <button class="btn btn-sm btn-ghost" id="resetBtn" type="button">Reset list</button>
+      <div class="map-wrap">
+    <svg class="world" viewBox="0 0 1000 500" role="img" aria-labelledby="mapTitle mapDesc" preserveAspectRatio="xMidYMid meet">
+              <title id="mapTitle">The time zones on a world map</title>
+              <desc id="mapDesc">A simplified world map; each dot is a saved place, placed at its time zone's longitude.</desc>
+              <g class="map-grid">
+              <line x1="0.0" y1="0" x2="0.0" y2="500.0"/>
+              <line x1="83.3" y1="0" x2="83.3" y2="500.0"/>
+              <line x1="166.7" y1="0" x2="166.7" y2="500.0"/>
+              <line x1="250.0" y1="0" x2="250.0" y2="500.0"/>
+              <line x1="333.3" y1="0" x2="333.3" y2="500.0"/>
+              <line x1="416.7" y1="0" x2="416.7" y2="500.0"/>
+              <line x1="500.0" y1="0" x2="500.0" y2="500.0"/>
+              <line x1="583.3" y1="0" x2="583.3" y2="500.0"/>
+              <line x1="666.7" y1="0" x2="666.7" y2="500.0"/>
+              <line x1="750.0" y1="0" x2="750.0" y2="500.0"/>
+              <line x1="833.3" y1="0" x2="833.3" y2="500.0"/>
+              <line x1="916.7" y1="0" x2="916.7" y2="500.0"/>
+              <line x1="1000.0" y1="0" x2="1000.0" y2="500.0"/>
+              <line class="lat" x1="0" y1="416.7" x2="1000.0" y2="416.7"/>
+              <line class="lat" x1="0" y1="333.3" x2="1000.0" y2="333.3"/>
+              <line class="equator" x1="0" y1="250.0" x2="1000.0" y2="250.0"/>
+              <line class="lat" x1="0" y1="166.7" x2="1000.0" y2="166.7"/>
+              <line class="lat" x1="0" y1="83.3" x2="1000.0" y2="83.3"/>
+              </g>
+              <g class="map-land">
+              <path d="M33.3 66.7 L38.9 52.8 L66.7 52.8 L111.1 55.6 L152.8 55.6 L194.4 47.2 L236.1 47.2 L277.8 47.2 L305.6 61.1 L327.8 83.3 L347.2 105.6 L333.3 119.4 L313.9 125.0 L305.6 136.1 L291.7 152.8 L275.0 180.6 L266.7 166.7 L250.0 169.4 L230.6 177.8 L208.3 188.9 L227.8 205.6 L250.0 211.1 L269.4 227.8 L283.3 227.8 L266.7 219.4 L255.6 205.6 L236.1 200.0 L208.3 194.4 L188.9 172.2 L175.0 161.1 L161.1 147.2 L155.6 127.8 L144.4 108.3 L125.0 88.9 L88.9 83.3 L55.6 94.4 L38.9 83.3 Z"/>
+              <path d="M375.0 83.3 L430.6 55.6 L444.4 27.8 L388.9 19.4 L333.3 27.8 L338.9 61.1 Z"/>
+              <path d="M283.3 227.8 L300.0 219.4 L327.8 222.2 L355.6 236.1 L366.7 250.0 L377.8 255.6 L402.8 266.7 L394.4 286.1 L388.9 305.6 L366.7 319.4 L352.8 344.4 L338.9 355.6 L327.8 361.1 L319.4 375.0 L311.1 394.4 L300.0 400.0 L291.7 388.9 L297.2 366.7 L300.0 341.7 L305.6 313.9 L305.6 300.0 L288.9 288.9 L280.6 266.7 L275.0 258.3 L280.6 244.4 L286.1 230.6 Z"/>
+              <path d="M452.8 208.3 L455.6 194.4 L472.2 177.8 L500.0 158.3 L525.0 147.2 L530.6 155.6 L555.6 161.1 L583.3 163.9 L591.7 172.2 L600.0 188.9 L611.1 208.3 L619.4 219.4 L633.3 216.7 L641.7 219.4 L622.2 244.4 L613.9 258.3 L608.3 272.2 L600.0 300.0 L591.7 322.2 L572.2 341.7 L555.6 347.2 L541.7 327.8 L533.3 300.0 L525.0 263.9 L525.0 238.9 L508.3 233.3 L486.1 236.1 L466.7 227.8 L455.6 216.7 Z"/>
+              <path d="M475.0 147.2 L475.0 127.8 L500.0 127.8 L508.3 108.3 L522.2 100.0 L522.2 88.9 L516.7 88.9 L533.3 69.4 L544.4 58.3 L566.7 52.8 L583.3 66.7 L583.3 83.3 L572.2 94.4 L566.7 111.1 L552.8 122.2 L555.6 133.3 L544.4 144.4 L536.1 144.4 L538.9 133.3 L525.0 127.8 L508.3 127.8 L494.4 133.3 L483.3 147.2 Z"/>
+              <path d="M577.8 66.7 L611.1 61.1 L652.8 55.6 L694.4 47.2 L736.1 41.7 L777.8 36.1 L819.4 41.7 L861.1 50.0 L902.8 52.8 L944.4 61.1 L986.1 66.7 L994.4 83.3 L966.7 88.9 L938.9 105.6 L916.7 88.9 L897.2 105.6 L888.9 125.0 L866.7 133.3 L852.8 141.7 L838.9 163.9 L833.3 186.1 L800.0 194.4 L791.7 222.2 L777.8 213.9 L766.7 205.6 L755.6 191.7 L744.4 188.9 L733.3 183.3 L716.7 180.6 L700.0 180.6 L683.3 180.6 L666.7 180.6 L658.3 177.8 L655.6 188.9 L644.4 202.8 L633.3 213.9 L619.4 216.7 L611.1 200.0 L600.0 177.8 L597.2 161.1 L583.3 150.0 L577.8 136.1 L583.3 125.0 L600.0 119.4 L616.7 127.8 L633.3 133.3 L644.4 125.0 L650.0 116.7 L661.1 111.1 L672.2 105.6 L666.7 94.4 L652.8 88.9 L638.9 88.9 L625.0 83.3 L605.6 77.8 L588.9 72.2 Z"/>
+              <path d="M688.9 183.3 L700.0 194.4 L713.9 227.8 L722.2 213.9 L736.1 194.4 L744.4 188.9 L733.3 183.3 L716.7 177.8 L700.0 177.8 Z"/>
+              <path d="M597.2 161.1 L605.6 172.2 L619.4 216.7 L633.3 213.9 L644.4 202.8 L655.6 188.9 L658.3 177.8 L644.4 169.4 L625.0 166.7 L611.1 161.1 Z"/>
+              <path d="M816.7 311.1 L838.9 300.0 L861.1 283.3 L894.4 280.6 L905.6 302.8 L925.0 327.8 L916.7 355.6 L888.9 355.6 L861.1 338.9 L819.4 344.4 Z"/>
+              <path d="M961.1 377.8 L983.3 363.9 L994.4 352.8 L977.8 344.4 L963.9 361.1 Z"/>
+              <path d="M486.1 111.1 L497.2 108.3 L502.8 102.8 L497.2 88.9 L486.1 88.9 L483.3 100.0 Z"/>
+              <path d="M861.1 163.9 L875.0 155.6 L888.9 150.0 L894.4 136.1 L902.8 127.8 L888.9 133.3 L880.6 147.2 L866.7 158.3 Z"/>
+              <path d="M619.4 283.3 L638.9 291.7 L638.9 319.4 L625.0 319.4 L619.4 300.0 Z"/>
+              <path d="M763.9 236.1 L791.7 266.7 L786.1 269.4 L761.1 238.9 Z"/>
+              <path d="M791.7 266.7 L816.7 272.2 L819.4 269.4 L794.4 263.9 Z"/>
+              <path d="M802.8 247.2 L827.8 247.2 L825.0 261.1 L805.6 261.1 Z"/>
+              <path d="M833.3 200.0 L844.4 211.1 L850.0 227.8 L838.9 233.3 L833.3 216.7 Z"/>
+              <path d="M433.3 69.4 L461.1 66.7 L461.1 72.2 L438.9 75.0 Z"/>
+              <path d="M722.2 225.0 L727.8 230.6 L725.0 233.3 L719.4 227.8 Z"/>
+              </g>
+              <g class="map-markers" id="mapMarkers"></g>
+            </svg>
+        <p class="hint map-caption">Each dot is one of your places, roughly where it sits on the globe.</p>
       </div>
-      <p class="hint" style="margin:12px 0 0">You can keep up to 8 places. Tap the × to remove one.</p>
+
+      <div class="list" id="zoneList" style="gap:9px;margin-top:14px"></div>
+
+      <div class="add-zone">
+        <div class="seg small" id="addMode" role="group" aria-label="How to add a place">
+          <button type="button" data-mode="offset" aria-selected="true">By time offset</button>
+          <button type="button" data-mode="city" aria-selected="false">By city</button>
+        </div>
+
+        <div id="addOffset" class="row" style="margin-top:12px">
+          <div class="field" style="flex:1 1 160px">
+            <label for="zoneName">Name (optional)</label>
+            <input class="input" id="zoneName" maxlength="24" placeholder="Office, Grandma, Sister…">
+          </div>
+          <div class="field" style="flex:0 1 150px">
+            <label for="zoneOffset">Time offset</label>
+            <input class="input mono" id="zoneOffset" maxlength="7" placeholder="+05:30" inputmode="text" spellcheck="false">
+          </div>
+          <button class="btn btn-primary" id="addOffsetBtn" type="button">Add</button>
+        </div>
+
+        <div id="addCity" class="row" style="margin-top:12px" hidden>
+          <div class="field" style="flex:1 1 160px">
+            <label for="zoneName2">Name (optional)</label>
+            <input class="input" id="zoneName2" maxlength="24" placeholder="Tokyo, home town…">
+          </div>
+          <div class="field" style="flex:1 1 220px">
+            <label for="cityZone">City</label>
+            <select class="select" id="cityZone"></select>
+          </div>
+          <button class="btn btn-primary" id="addCityBtn" type="button">Add</button>
+        </div>
+
+        <p class="hint" style="margin:10px 0 0">
+          Offsets are typed like <strong>+05:30</strong>, <strong>−01:00</strong> or <strong>+9</strong> — this works with no internet.
+        </p>
+      </div>
     </section>
+
+    <details class="panel">
+      <summary><span>Advanced · convert a particular time</span></summary>
+      <div class="panel-body">
+        <p class="hint" style="margin:0 0 12px">The list above follows the clock. Pick a moment here and the list shows that instant instead.</p>
+        <div class="row">
+          <div class="field" style="flex:2 1 220px">
+            <label for="srcZone">Time in</label>
+            <select class="select" id="srcZone"></select>
+          </div>
+          <div class="field" style="max-width:170px">
+            <label for="srcDate">Date</label>
+            <input class="input" type="date" id="srcDate">
+          </div>
+          <div class="field" style="max-width:130px">
+            <label for="srcTime">Time</label>
+            <input class="input" type="time" id="srcTime">
+          </div>
+          <button class="btn btn-sm btn-primary" id="srcNow" type="button">Now</button>
+        </div>
+        <p class="hint" style="margin:10px 0 0" id="srcStatus"></p>
+      </div>
+    </details>
 
     <section class="card">
-      <h2 style="font-size:1.02rem;margin-bottom:8px">A note on offsets</h2>
-      <p class="small muted" style="margin:0">
-        Offsets like <strong>UTC +05:30</strong> are worked out by your browser, including
-        daylight saving changes, so London can be 5 hours 30 minutes behind India in winter
-        and only 4 hours 30 minutes behind in summer.
+      <div class="section-head">
+        <h2>Working with timestamps?</h2>
+        <span class="hint">a handy neighbour</span>
+      </div>
+      <p class="muted" style="margin:0 0 14px;font-size:0.92rem">
+        Hammer Time turns a Unix timestamp into a readable date and back again — useful when a system
+        hands you something like <span class="mono">1730000000</span>.
       </p>
+      <a class="btn btn-primary" href="https://hammertime.cyou/en" target="_blank" rel="noopener">
+        Open Hammer Time ↗
+      </a>
     </section>
 
   </main>
 
   <footer class="site-footer wrap">
-    <p>Simple Tools · zone rules come from your browser, no account needed</p>
+    <p>Simple Tools · your places, offsets and format are saved on this device</p>
   </footer>
+
 
   <script src="assets/js/common.js"></script>
   <script src="assets/js/timezones.js"></script>

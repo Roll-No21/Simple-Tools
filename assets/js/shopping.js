@@ -1,5 +1,5 @@
-/* Shopping & unit price — price per kg/lb/g, cost of a wanted quantity,
-   budget check, saved notes and a pack comparison. */
+/* Shopping — a price, a quantity, a budget. That is all that is asked first;
+   unit prices and pack comparisons live in the folded panel below. */
 
 (function () {
   "use strict";
@@ -9,331 +9,425 @@
     return document.getElementById(id);
   };
 
-  var GRAMS = { kg: 1000, g: 1, lb: 453.59237, oz: 28.349523125 };
-  var SHORT = { kg: "kg", g: "g", lb: "lb", oz: "oz" };
+  var MASS = { kg: 1000, g: 1, lb: 453.59237, oz: 28.349523125, each: 1 };
+  var UNIT_WORD = { kg: "kg", g: "g", lb: "lb", oz: "oz", each: "piece" };
 
-  /* ---------------- formatting ---------------- */
+  function family(unit) {
+    return unit === "each" ? "count" : "mass";
+  }
 
-  function money(value) {
-    if (typeof value !== "number" || !isFinite(value)) return "—";
-    var abs = Math.abs(value);
-    var digits = abs === 0 || abs >= 1 ? 2 : abs >= 0.01 ? 3 : 4;
-    try {
-      return new Intl.NumberFormat("en-IN", {
-        style: "currency",
-        currency: "INR",
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits
-      }).format(value);
-    } catch (err) {
-      return "₹" + value.toFixed(digits);
+  function num(input) {
+    var value = parseFloat(input.value);
+    return isFinite(value) && value >= 0 ? value : NaN;
+  }
+
+  function qtyText(base, unitFamily) {
+    if (!isFinite(base) || base < 0) return "—";
+    if (unitFamily === "count") {
+      var count = Math.round(base * 1000) / 1000;
+      return count + (count === 1 ? " piece" : " pieces");
     }
-  }
-
-  function amount(value) {
-    if (typeof value !== "number" || !isFinite(value)) return "—";
-    return String(parseFloat(value.toFixed(3)));
-  }
-
-  function quantity(value, unit) {
-    return amount(value) + " " + SHORT[unit];
-  }
-
-  /** 2350 grams reads as "2 kg 350 g", 400 grams stays "400 g". */
-  function gramsText(grams) {
-    if (!isFinite(grams) || grams <= 0) return "—";
-    if (grams < 1000) return Math.round(grams) + " g";
-    var kg = Math.floor(grams / 1000);
-    var rest = Math.round(grams - kg * 1000);
-    if (rest === 0) return kg + " kg";
-    if (rest === 1000) return kg + 1 + " kg";
-    return kg + " kg " + rest + " g";
-  }
-
-  function when(ts) {
-    try {
-      return new Date(ts).toLocaleString(undefined, {
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit"
-      });
-    } catch (err) {
-      return "";
+    if (base >= 1000) {
+      var kg = Math.floor(base / 1000 + 1e-9);
+      var grams = Math.round(base - kg * 1000);
+      if (grams === 1000) {
+        kg += 1;
+        grams = 0;
+      }
+      return grams ? (kg ? kg + " kg " : "") + grams + " g" : kg + " kg";
     }
+    if (base >= 10) return Math.round(base) + " g";
+    if (base >= 1) return (Math.round(base * 10) / 10) + " g";
+    return (Math.round(base * 100) / 100) + " g";
   }
 
-  function valueOf(id) {
-    var v = parseFloat(el(id).value);
-    return isNaN(v) ? 0 : v;
+  function clockNow() {
+    var d = new Date();
+    var h = d.getHours();
+    var suffix = h < 12 ? "am" : "pm";
+    var h12 = h % 12;
+    if (h12 === 0) h12 = 12;
+    return h12 + ":" + ST.pad2(d.getMinutes()) + " " + suffix;
   }
 
-  /* ---------------- the page 1 + 2 maths ---------------- */
+  /* ---------------- currency ---------------- */
 
-  function pricePerKgOf(price, qty, unit) {
-    var grams = qty * GRAMS[unit];
-    if (!(grams > 0) || !(price > 0)) return null;
-    return (price / grams) * 1000;
+  var currency = ST.currency();
+
+  function fillCurrency() {
+    var select = el("currency");
+    select.innerHTML = ST.MONEY.map(function (coin) {
+      return '<option value="' + coin.code + '">' + coin.symbol + " " + coin.code +
+        " · " + coin.name + "</option>";
+    }).join("");
+    select.value = currency;
+  }
+
+  function money(value, decimals) {
+    return ST.money(value, { code: currency, decimals: decimals });
+  }
+
+  el("currency").addEventListener("change", function () {
+    currency = el("currency").value;
+    ST.setCurrency(currency);
+    render();
+    renderHistory();
+    ST.toast("Prices now in " + currency);
+  });
+
+  /* ---------------- the main calculation ---------------- */
+
+  var last = null;
+
+  function readInputs() {
+    var price = num(el("price"));
+    var budget = num(el("budget"));
+    var want = num(el("want"));
+    var priceUnit = el("unit").value;
+    var wantUnit = el("wantUnit").value;
+    var pack = num(el("pack"));
+    if (isNaN(pack) || pack <= 0) pack = 1;
+
+    return {
+      price: price,
+      budget: budget,
+      want: want,
+      priceUnit: priceUnit,
+      wantUnit: wantUnit,
+      pack: pack
+    };
+  }
+
+  function compute(state) {
+    var result = { ok: false, reason: "" };
+    if (isNaN(state.price) || state.price <= 0) {
+      result.reason = "Type the price you saw.";
+      return result;
+    }
+    if (isNaN(state.want)) {
+      result.reason = "Type how much you want.";
+      return result;
+    }
+    if (family(state.priceUnit) !== family(state.wantUnit)) {
+      result.reason = "Pieces and weight do not mix — pick “per piece” with “piece”, or kg with kg.";
+      return result;
+    }
+
+    var baseInPriceLot = MASS[state.priceUnit] * state.pack; // grams (or pieces) the price covers
+    var pricePerBase = state.price / baseInPriceLot;
+    var baseWant = state.want * MASS[state.wantUnit];
+    var pay = pricePerBase * baseWant;
+
+    result.ok = true;
+    result.pricePerBase = pricePerBase;
+    result.pricePerUnit = state.price / state.pack;
+    result.baseWant = baseWant;
+    result.wantFamily = family(state.wantUnit);
+    result.pay = pay;
+    result.left = isNaN(state.budget) ? null : state.budget - pay;
+    result.budget = state.budget;
+    result.affordable = isNaN(state.budget) ? null : pricePerBase > 0 ? state.budget / pricePerBase : null;
+    result.priceUnit = state.priceUnit;
+    result.pack = state.pack;
+    result.wantText = qtyText(baseWant, result.wantFamily);
+    return result;
+  }
+
+  function perUnitText(result) {
+    return money(result.pricePerUnit) + " per " + UNIT_WORD[result.priceUnit];
   }
 
   function render() {
-    var price = valueOf("price");
-    var qty = valueOf("qty");
-    var qtyUnit = el("qtyUnit").value;
-    var want = valueOf("want");
-    var wantUnit = el("wantUnit").value;
-    var budget = valueOf("budget");
+    var state = readInputs();
+    var result = compute(state);
+    last = result.ok ? result : null;
 
-    var pricedGrams = qty * GRAMS[qtyUnit];
-    var perGram = pricedGrams > 0 ? price / pricedGrams : 0;
-    var perKg = perGram * 1000;
-    var perLb = perGram * GRAMS.lb;
-    var perOz = perGram * GRAMS.oz;
+    el("priceHint").textContent = result.ok
+      ? result.wantText + " at " + perUnitText(result) + " — that is what the shop will ask."
+      : result.reason;
 
-    var wantGrams = want * GRAMS[wantUnit];
-    var total = perGram * wantGrams;
-    var left = budget - total;
-
-    /* unit price chips */
-    if (perGram > 0) {
-      el("unitStrip").innerHTML = [
-        ["per kg", perKg],
-        ["per lb", perLb],
-        ["per g", perGram],
-        ["per oz", perOz]
-      ]
-        .map(function (row) {
-          return '<span class="unit-chip"><strong>' + money(row[1]) + "</strong> " + row[0] + "</span>";
-        })
-        .join("");
-    } else {
-      el("unitStrip").innerHTML =
-        '<span class="unit-chip">Enter a price and an amount above zero</span>';
-    }
-
-    /* answers */
-    el("totalOut").textContent = perGram > 0 ? money(total) : "—";
-    el("totalNote").textContent =
-      perGram > 0
-        ? quantity(want, wantUnit) + " at " + money(perKg) + " per kg"
-        : "waiting for a price";
-
-    el("perKgOut").textContent = perGram > 0 ? money(perKg) : "—";
-    el("perKgNote").textContent = perGram > 0
-      ? money(perLb) + " per lb · " + money(perGram) + " per g"
-      : "—";
-
-    var leftStat = el("leftStat");
-    if (perGram > 0 && budget > 0) {
-      if (left >= 0) {
-        leftStat.classList.remove("warn");
-        leftStat.querySelector(".stat-label").textContent = "Money left";
-        el("leftOut").textContent = money(left);
-        el("leftNote").textContent = "out of " + money(budget);
-      } else {
-        leftStat.classList.add("warn");
-        leftStat.querySelector(".stat-label").textContent = "Short by";
-        el("leftOut").textContent = money(-left);
-        el("leftNote").textContent = "your budget is " + money(budget);
-      }
-    } else {
-      leftStat.classList.remove("warn");
-      leftStat.querySelector(".stat-label").textContent = "Money left";
+    if (!result.ok) {
+      el("payOut").textContent = "—";
+      el("payNote").textContent = result.reason;
       el("leftOut").textContent = "—";
-      el("leftNote").textContent = "add the money you have";
-    }
-
-    /* how much the budget buys */
-    if (perGram > 0 && budget > 0) {
-      var affordable = budget / perGram;
-      el("affordOut").textContent = gramsText(affordable);
-      el("affordNote").textContent = "at " + money(perKg) + " per kg";
-    } else {
-      el("affordOut").textContent = "—";
-      el("affordNote").textContent = "add the money you have";
-    }
-
-    /* budget bar */
-    var barWrap = el("budgetBarWrap");
-    var pct = budget > 0 ? (total / budget) * 100 : 0;
-    el("budgetBar").style.width = Math.max(0, Math.min(100, pct)) + "%";
-    barWrap.classList.toggle("negative", pct > 100);
-
-    var note = "";
-    if (perGram <= 0) {
-      note = "Enter the price and how much it is for, then the amount you want.";
-    } else if (budget <= 0) {
-      note = "Your " + quantity(want, wantUnit) + " costs " + money(total) + ".";
-    } else if (left >= 0 && left < 0.005) {
-      note = "Your budget of " + money(budget) + " covers it exactly.";
-    } else if (left >= 0) {
-      note = "Your budget of " + money(budget) + " covers it, with " + money(left) + " to spare.";
-    } else {
-      note = "You are " + money(-left) + " short. With " + money(budget) +
-        " you could buy about " + gramsText(budget / perGram) + ".";
-    }
-    el("budgetNote").textContent = note;
-  }
-
-  /* ---------------- notes ---------------- */
-
-  function getNotes() {
-    var list = ST.store.get("shoppingList", []);
-    return Array.isArray(list) ? list : [];
-  }
-
-  function renderNotes() {
-    var list = getNotes();
-    var node = el("noteList");
-
-    if (!list.length) {
-      node.innerHTML =
-        '<p class="empty" style="margin:0">Nothing noted yet — press “Calculate &amp; note it below”.</p>';
-      el("noteCount").textContent = "0 of " + ST.LIMITS.shopping + " kept";
+      el("leftNote").textContent = "out of " + (isNaN(state.budget) ? "—" : money(state.budget));
+      el("budgetBar").style.width = "0%";
+      el("budgetNote").textContent = "Waiting for the price and the quantity.";
+      el("leftBox").classList.remove("short");
+      renderAdvanced(state, null);
       return;
     }
 
-    node.innerHTML = list
-      .map(function (item, index) {
-        var copy =
-          quantity(item.want, item.wantUnit) + " for " + money(item.total) +
-          " (" + money(item.perKg) + " per kg)";
+    el("payOut").textContent = money(result.pay);
+    el("payNote").textContent = result.wantText + " at " + perUnitText(result);
+
+    if (result.left === null) {
+      el("leftOut").textContent = "—";
+      el("leftNote").textContent = "type your budget";
+      el("budgetBar").style.width = "0%";
+      el("budgetNote").textContent = "Add a budget to see what money is left.";
+      el("leftBox").classList.remove("short");
+    } else if (result.left < 0) {
+      el("leftOut").textContent = money(Math.abs(result.left));
+      el("leftNote").textContent = "short — that is more than your budget";
+      el("budgetBar").style.width = "100%";
+      el("budgetBar").style.background = "var(--danger, #b4553f)";
+      el("budgetNote").textContent = "You are " + money(Math.abs(result.left)) + " over your budget.";
+      el("leftBox").classList.add("short");
+    } else {
+      el("leftOut").textContent = money(result.left);
+      el("leftNote").textContent = "out of " + money(result.budget);
+      var share = result.budget > 0 ? Math.min(1, result.pay / result.budget) : 0;
+      el("budgetBar").style.width = Math.max(2, share * 100).toFixed(1) + "%";
+      el("budgetBar").style.background = "";
+      el("budgetNote").textContent =
+        "That uses " + Math.round(share * 100) + "% of your budget" +
+        (result.affordable !== null
+          ? " · your budget alone buys " + qtyText(result.affordable, result.wantFamily)
+          : "") + ".";
+      el("leftBox").classList.remove("short");
+    }
+
+    renderAdvanced(state, result);
+  }
+
+  function renderAdvanced(state, result) {
+    if (!result) {
+      ["perKgOut", "perLbOut", "perGOut", "affordOut"].forEach(function (id) {
+        el(id).textContent = "—";
+      });
+      return;
+    }
+    var perGram = result.pricePerBase;
+    el("perKgOut").textContent = money(perGram * 1000);
+    el("perLbOut").textContent = money(perGram * MASS.lb);
+    el("perGOut").textContent = money(perGram, perGram < 0.01 ? 4 : 3);
+    el("affordOut").textContent = result.affordable === null
+      ? "—"
+      : qtyText(result.affordable, result.wantFamily);
+  }
+
+  /* ---------------- history ---------------- */
+
+  var notes = ST.store.get("shoppingList", []);
+  if (!Array.isArray(notes)) notes = [];
+
+  var saveTimer = null;
+
+  function saveNote(result) {
+    if (!result || result.left === null) return;
+    var text = result.wantText + " × " + perUnitText(result) + " = " + money(result.pay);
+    var sub = result.left < 0
+      ? "over budget by " + money(Math.abs(result.left))
+      : money(result.left) + " left of " + money(result.budget);
+
+    if (notes.length && notes[0].text === text && notes[0].currency === currency) {
+      notes[0].when = clockNow();
+      ST.store.set("shoppingList", notes);
+      renderHistory();
+      return;
+    }
+
+    notes.unshift({
+      text: text,
+      sub: sub,
+      currency: currency,
+      pay: result.pay,
+      left: result.left,
+      when: clockNow(),
+      ts: Date.now()
+    });
+    notes = notes.slice(0, ST.LIMITS.history);
+    ST.store.set("shoppingList", notes);
+    renderHistory();
+    ST.toast("Noted in history");
+  }
+
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      saveNote(last);
+    }, 900);
+  }
+
+  function renderHistory() {
+    var list = el("historyList");
+    el("noteCount").textContent = notes.length
+      ? notes.length + " of " + ST.LIMITS.history + " kept"
+      : "nothing yet";
+
+    if (!notes.length) {
+      list.innerHTML = '<p class="empty">Nothing noted yet — change a number above and it lands here automatically.</p>';
+      return;
+    }
+
+    list.innerHTML = notes
+      .map(function (note, index) {
+        var amount = typeof note.pay === "number"
+          ? ST.money(note.pay, { code: note.currency || currency })
+          : "";
         return (
           '<div class="note-item">' +
-          '<div><div class="n-title">' + quantity(item.want, item.wantUnit) +
-          " for " + money(item.total) + "</div>" +
-          '<div class="n-sub">' + when(item.ts) + " · " + money(item.perKg) + " per kg · from " +
-          money(item.price) + " for " + quantity(item.qty, item.qtyUnit) + "</div></div>" +
-          '<div class="n-amount">' + money(item.total) + "</div>" +
-          '<div class="n-tools">' +
-          '<button class="icon-btn tiny" type="button" data-copy="' + copy.replace(/"/g, "&quot;") +
-          '" aria-label="Copy this sum" title="Copy">' + ST.icon("copy") + "</button>" +
-          '<button class="icon-btn tiny" type="button" data-delete="' + index +
-          '" aria-label="Remove this sum" title="Remove">×</button>' +
-          "</div></div>"
+          '<div><div class="n-title">' + escapeHtml(note.text) + "</div>" +
+          '<div class="n-sub">' + escapeHtml(note.when || "") +
+          (note.sub ? " · " + escapeHtml(note.sub) : "") + "</div></div>" +
+          '<div class="n-amount">' + amount + "</div>" +
+          '<div class="n-tools"><button class="icon-btn tiny" type="button" data-del="' + index +
+          '" aria-label="Delete this note">×</button></div>' +
+          "</div>"
         );
       })
       .join("");
-
-    el("noteCount").textContent = list.length + " of " + ST.LIMITS.shopping + " kept";
   }
 
-  el("saveBtn").addEventListener("click", function () {
-    var price = valueOf("price");
-    var qty = valueOf("qty");
-    if (!(price > 0) || !(qty > 0)) {
-      ST.toast("Add a price and an amount first");
+  function escapeHtml(text) {
+    return String(text)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  el("historyList").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-del]");
+    if (!btn) return;
+    notes.splice(parseInt(btn.getAttribute("data-del"), 10), 1);
+    ST.store.set("shoppingList", notes);
+    renderHistory();
+    ST.toast("Note removed");
+  });
+
+  /* ---------------- clearing ---------------- */
+
+  var dialog = el("confirmDialog");
+
+  function askThenClearAll() {
+    if (!notes.length) {
+      ST.toast("History is already empty");
       return;
     }
-    var perKg = pricePerKgOf(price, qty, el("qtyUnit").value);
-    var want = valueOf("want");
-    var wantUnit = el("wantUnit").value;
-    var total = (price / (qty * GRAMS[el("qtyUnit").value])) * (want * GRAMS[wantUnit]);
+    el("confirmText").textContent = notes.length === 1
+      ? "The one noted calculation on this page will be deleted. This cannot be undone."
+      : "All " + notes.length + " noted calculations on this page will be deleted. This cannot be undone.";
 
-    ST.store.set(
-      "shoppingList",
-      [{ ts: Date.now(), price: price, qty: qty, qtyUnit: el("qtyUnit").value,
-         want: want, wantUnit: wantUnit, total: total, perKg: perKg || 0,
-         budget: valueOf("budget") }].concat(getNotes()).slice(0, ST.LIMITS.shopping)
-    );
-
-    renderNotes();
-    ST.toast("Noted below");
-  });
-
-  el("noteList").addEventListener("click", function (e) {
-    var del = e.target.closest("[data-delete]");
-    if (del) {
-      var index = parseInt(del.getAttribute("data-delete"), 10);
-      var list = getNotes();
-      list.splice(index, 1);
-      ST.store.set("shoppingList", list);
-      renderNotes();
-      return;
+    if (dialog && typeof dialog.showModal === "function") {
+      dialog.showModal();
+    } else if (window.confirm("Clear all history? This cannot be undone.")) {
+      clearAll();
     }
-    var copy = e.target.closest("[data-copy]");
-    if (copy) {
-      ST.copyText(copy.getAttribute("data-copy"), "Copied");
-    }
-  });
+  }
 
-  el("clearNotes").addEventListener("click", function () {
-    ST.store.set("shoppingList", []);
-    renderNotes();
-    ST.toast("Notes cleared");
-  });
+  function clearAll() {
+    notes = [];
+    ST.store.set("shoppingList", notes);
+    renderHistory();
+    ST.toast("History cleared");
+  }
 
-  el("resetBtn").addEventListener("click", function () {
-    el("price").value = "250";
-    el("qty").value = "1";
-    el("qtyUnit").value = "kg";
+  el("clearAll").addEventListener("click", askThenClearAll);
+  el("confirmYes").addEventListener("click", function () {
+    clearAll();
+    dialog.close();
+  });
+  el("confirmCancel").addEventListener("click", function () {
+    dialog.close();
+  });
+  if (dialog) {
+    dialog.addEventListener("click", function (e) {
+      if (e.target === dialog) dialog.close();
+    });
+  }
+
+  el("clearBtn").addEventListener("click", function () {
+    el("price").value = "40";
+    el("unit").value = "kg";
+    el("budget").value = "100";
     el("want").value = "2";
     el("wantUnit").value = "kg";
-    el("budget").value = "500";
+    el("pack").value = "1";
     render();
-    el("price").focus();
+    ST.toast("Cleared — ready for a new price");
   });
 
-  /* ---------------- pack comparison ---------------- */
+  /* ---------------- pack size (folded away) ---------------- */
+
+  el("packBtn").addEventListener("click", function () {
+    var field = el("packField");
+    field.hidden = !field.hidden;
+    el("packBtn").textContent = field.hidden ? "+ Price is for a pack? Add its size" : "− Hide pack size";
+    if (!field.hidden) el("pack").focus();
+    render();
+  });
+
+  /* ---------------- comparing two packs ---------------- */
+
+  function perKg(priceId, weightId, unitId) {
+    var price = parseFloat(el(priceId).value);
+    var weight = parseFloat(el(weightId).value);
+    var unit = el(unitId).value;
+    if (!isFinite(price) || price <= 0 || !isFinite(weight) || weight <= 0) return null;
+    return price / (weight * MASS[unit]) * 1000;
+  }
 
   function renderCompare() {
-    var aPerKg = pricePerKgOf(valueOf("aPrice"), valueOf("aWeight"), el("aUnit").value);
-    var bPerKg = pricePerKgOf(valueOf("bPrice"), valueOf("bWeight"), el("bUnit").value);
+    var a = perKg("aPrice", "aWeight", "aUnit");
+    var b = perKg("bPrice", "bWeight", "bUnit");
 
-    el("aPerKg").textContent = aPerKg ? money(aPerKg) + " per kg" : "—";
-    el("bPerKg").textContent = bPerKg ? money(bPerKg) + " per kg" : "—";
+    el("aPerKg").textContent = a === null ? "—" : money(a) + " per kg";
+    el("bPerKg").textContent = b === null ? "—" : money(b) + " per kg";
 
-    el("cardA").classList.remove("winner");
-    el("cardB").classList.remove("winner");
+    var out = el("compareOut");
+    el("cardA").classList.remove("best");
+    el("cardB").classList.remove("best");
 
-    if (!aPerKg && !bPerKg) {
-      el("compareOut").textContent = "Fill in both packs to compare them.";
-      return;
-    }
-    if (aPerKg && !bPerKg) {
-      el("cardA").classList.add("winner");
-      el("compareOut").textContent = "Pack A is " + money(aPerKg) + " per kg.";
-      return;
-    }
-    if (!aPerKg && bPerKg) {
-      el("cardB").classList.add("winner");
-      el("compareOut").textContent = "Pack B is " + money(bPerKg) + " per kg.";
+    if (a === null || b === null) {
+      out.textContent = "Fill in both packs to compare them.";
+      out.classList.remove("good");
       return;
     }
 
-    var diff = Math.abs(aPerKg - bPerKg) / Math.max(aPerKg, bPerKg);
-    if (diff < 0.005) {
-      el("compareOut").textContent =
-        "Both packs cost about the same per kilogram (" + money(aPerKg) + ").";
+    var cheapest = Math.min(a, b);
+    var dearest = Math.max(a, b);
+    var gap = dearest > 0 ? Math.round((1 - cheapest / dearest) * 100) : 0;
+    var winner = a === b ? null : a < b ? "A" : "B";
+
+    if (!winner) {
+      out.textContent = "Both packs cost the same per kg — pick whichever you prefer.";
+      out.classList.remove("good");
       return;
     }
 
-    var cheaperIsB = bPerKg < aPerKg;
-    var cheap = cheaperIsB ? bPerKg : aPerKg;
-    var dear = cheaperIsB ? aPerKg : bPerKg;
-
-    el(cheaperIsB ? "cardB" : "cardA").classList.add("winner");
-    el("compareOut").textContent =
-      "Pack " + (cheaperIsB ? "B" : "A") + " is better value: " + money(cheap) +
-      " per kg against " + money(dear) + " per kg — " +
-      Math.round(diff * 100) + "% cheaper for the same weight.";
+    el("card" + winner).classList.add("best");
+    out.textContent = "Pack " + winner + " is " + gap + "% cheaper per kg — " +
+      money(cheapest) + " against " + money(dearest) + ".";
+    out.classList.add("good");
   }
 
   /* ---------------- wiring ---------------- */
 
-  ["price", "qty", "want", "budget"].forEach(function (id) {
-    el(id).addEventListener("input", render);
+  ["price", "budget", "want", "pack"].forEach(function (id) {
+    el(id).addEventListener("input", function () {
+      render();
+      scheduleSave();
+    });
   });
-  ["qtyUnit", "wantUnit"].forEach(function (id) {
-    el(id).addEventListener("change", render);
+
+  ["unit", "wantUnit"].forEach(function (id) {
+    el(id).addEventListener("change", function () {
+      render();
+      scheduleSave();
+    });
   });
+
   ["aPrice", "aWeight", "bPrice", "bWeight"].forEach(function (id) {
     el(id).addEventListener("input", renderCompare);
   });
   ["aUnit", "bUnit"].forEach(function (id) {
     el(id).addEventListener("change", renderCompare);
   });
+
+  fillCurrency();
   render();
+  renderHistory();
   renderCompare();
-  renderNotes();
 })();

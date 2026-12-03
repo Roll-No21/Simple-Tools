@@ -6,14 +6,13 @@
    fetch everything again and throw the old copies away.
 */
 
-var CACHE = "simple-tools-v3";
+var CACHE = "simple-tools-v4";
 
 var ASSETS = [
   "./",
   "index.html",
   "date.html",
   "special.html",
-  "time-12h.html",
   "time-zones.html",
   "calculator.html",
   "colors.html",
@@ -26,7 +25,6 @@ var ASSETS = [
   "assets/js/home.js",
   "assets/js/date.js",
   "assets/js/special.js",
-  "assets/js/time12.js",
   "assets/js/timezones.js",
   "assets/js/calculator.js",
   "assets/js/colors.js",
