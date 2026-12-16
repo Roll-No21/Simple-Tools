@@ -63,12 +63,12 @@
         </div>
         <div class="field">
           <label for="unit">unit</label>
-          <select class="select" id="unit">
-            <option value="kg" selected>per kg</option>
-            <option value="g">per g</option>
-            <option value="lb">per lb</option>
-            <option value="oz">per oz</option>
-            <option value="each">per piece</option>
+          <select class="select" id="unit" aria-describedby="unitKey">
+            <option value="kg" selected>per kg (kilogram)</option>
+            <option value="g">per g (gram)</option>
+            <option value="lb">per lb (pound)</option>
+            <option value="oz">per oz (ounce)</option>
+            <option value="each">per piece (each)</option>
           </select>
         </div>
         <div class="field">
@@ -91,12 +91,12 @@
         </div>
         <div class="field">
           <label for="wantUnit">unit</label>
-          <select class="select" id="wantUnit">
-            <option value="kg" selected>kg</option>
-            <option value="g">g</option>
-            <option value="lb">lb</option>
-            <option value="oz">oz</option>
-            <option value="each">piece</option>
+          <select class="select" id="wantUnit" aria-describedby="unitKey">
+            <option value="kg" selected>kg (kilogram)</option>
+            <option value="g">g (gram)</option>
+            <option value="lb">lb (pound)</option>
+            <option value="oz">oz (ounce)</option>
+            <option value="each">piece (each)</option>
           </select>
         </div>
       </div>
@@ -111,6 +111,7 @@
           <span class="stat-label">Money left</span>
           <span class="pay-value" id="leftOut">₹20.00</span>
           <span class="stat-note" id="leftNote">out of ₹100.00</span>
+          <span class="afford-line">How much you can get <strong id="affordOut">2 kg 500 g</strong></span>
         </div>
       </div>
 
@@ -141,7 +142,6 @@
           <div class="fact"><dt>Price per kg</dt><dd id="perKgOut">—</dd></div>
           <div class="fact"><dt>Price per lb</dt><dd id="perLbOut">—</dd></div>
           <div class="fact"><dt>Price per gram</dt><dd id="perGOut">—</dd></div>
-          <div class="fact"><dt>Your budget buys</dt><dd id="affordOut">—</dd></div>
         </dl>
 
         <h3 style="font-size:1rem;margin:0 0 4px">Which pack is cheaper?</h3>
@@ -222,6 +222,10 @@
           <dd>Each change is noted below, newest first, and capped so it never grows forever.</dd>
         </div>
       </dl>
+      <p class="unit-key" id="unitKey">
+        <strong>Units:</strong> kg = kilogram · g = gram · lb = pound · oz = ounce · piece = one item (each).
+        Changing the price unit changes the wanted unit too, so they always match.
+      </p>
     </section>
 
   </main>

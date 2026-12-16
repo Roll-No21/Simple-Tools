@@ -6,7 +6,7 @@
    fetch everything again and throw the old copies away.
 */
 
-var CACHE = "simple-tools-v4";
+var CACHE = "simple-tools-v5";
 
 var ASSETS = [
   "./",

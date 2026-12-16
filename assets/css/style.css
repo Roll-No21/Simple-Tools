@@ -943,7 +943,7 @@ table.data tr.is-today td { font-weight: 600; }
 .shop-grid {
   display: grid;
   gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
   margin-top: 16px;
 }
 
@@ -1010,6 +1010,30 @@ table.data tr.is-today td { font-weight: 600; }
 }
 .pay-box.lead .stat-label,
 .pay-box.lead .stat-note { color: color-mix(in srgb, var(--accent-ink) 80%, transparent); }
+
+/* "How much you can get", under Money left */
+.afford-line {
+  display: block;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--line);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.afford-line strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.unit-key {
+  margin: 16px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.7;
+  color: var(--ink-faint);
+}
+
+.unit-key strong { color: var(--ink-soft); font-weight: 600; }
 
 .pay-box.short {
   border-color: color-mix(in srgb, #b4553f 46%, transparent);

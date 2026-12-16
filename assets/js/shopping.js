@@ -154,6 +154,7 @@
       el("budgetBar").style.width = "0%";
       el("budgetNote").textContent = "Waiting for the price and the quantity.";
       el("leftBox").classList.remove("short");
+      renderAfford(null);
       renderAdvanced(state, null);
       return;
     }
@@ -188,12 +189,24 @@
       el("leftBox").classList.remove("short");
     }
 
+    renderAfford(result);
     renderAdvanced(state, result);
+  }
+
+  /* "How much you can get" sits under Money left, in the unit you picked */
+  function renderAfford(result) {
+    var node = el("affordOut");
+    if (!node) return;
+    if (!result || result.affordable === null || !isFinite(result.affordable)) {
+      node.textContent = "—";
+      return;
+    }
+    node.textContent = qtyText(result.affordable, result.wantFamily);
   }
 
   function renderAdvanced(state, result) {
     if (!result) {
-      ["perKgOut", "perLbOut", "perGOut", "affordOut"].forEach(function (id) {
+      ["perKgOut", "perLbOut", "perGOut"].forEach(function (id) {
         el(id).textContent = "—";
       });
       return;
@@ -202,9 +215,6 @@
     el("perKgOut").textContent = money(perGram * 1000);
     el("perLbOut").textContent = money(perGram * MASS.lb);
     el("perGOut").textContent = money(perGram, perGram < 0.01 ? 4 : 3);
-    el("affordOut").textContent = result.affordable === null
-      ? "—"
-      : qtyText(result.affordable, result.wantFamily);
   }
 
   /* ---------------- history ---------------- */
@@ -341,6 +351,7 @@
   el("clearBtn").addEventListener("click", function () {
     el("price").value = "40";
     el("unit").value = "kg";
+    el("wantUnit").value = "kg";
     el("budget").value = "100";
     el("want").value = "2";
     el("wantUnit").value = "kg";
@@ -412,8 +423,15 @@
     });
   });
 
+  /* the price unit and the wanted unit always match: change one, the other follows */
+  function syncUnit(sourceId) {
+    var targetId = sourceId === "unit" ? "wantUnit" : "unit";
+    if (el(targetId).value !== el(sourceId).value) el(targetId).value = el(sourceId).value;
+  }
+
   ["unit", "wantUnit"].forEach(function (id) {
     el(id).addEventListener("change", function () {
+      syncUnit(id);
       render();
       scheduleSave();
     });
