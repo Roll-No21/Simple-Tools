@@ -6,7 +6,7 @@
    fetch everything again and throw the old copies away.
 */
 
-var CACHE = "simple-tools-v6";
+var CACHE = "simple-tools-v7";
 
 var ASSETS = [
   "./",
@@ -35,7 +35,11 @@ var ASSETS = [
   "assets/img/bg-morning.jpg",
   "assets/img/bg-dunes.jpg",
   "assets/img/bg-fog.jpg",
-  "assets/img/icon.svg"
+  "assets/img/icon.svg",
+  "assets/img/icon-32.png",
+  "assets/img/icon-192.png",
+  "assets/img/icon-512.png",
+  "assets/img/apple-touch-icon.png"
 ];
 
 self.addEventListener("install", function (event) {
