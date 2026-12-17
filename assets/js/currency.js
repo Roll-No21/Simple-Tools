@@ -168,6 +168,7 @@
       el("resultNote").textContent = "No rate for " + state.from + " → " + state.to + " yet";
       el("rateFrom").textContent = "—";
       el("rateTo").textContent = "—";
+      if (el("resultWords")) el("resultWords").textContent = "—";
     } else {
       var converted = amount * rate;
       el("result").textContent = money(converted, state.to);
@@ -175,6 +176,9 @@
         money(amount, state.from) + " in " + state.to + " (" + NAMES[state.to] + ")";
       el("rateFrom").textContent = "1 " + state.from + " = " + plain(rate) + " " + state.to;
       el("rateTo").textContent = "1 " + state.to + " = " + plain(1 / rate) + " " + state.from;
+      if (el("resultWords")) {
+        el("resultWords").textContent = ST.wordsLine(converted, { code: state.to });
+      }
     }
 
     renderAlso(amount);

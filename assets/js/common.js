@@ -624,6 +624,175 @@
     }
   }
 
+  /* ---------------- money in words ---------------- */
+
+  var ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight",
+    "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
+    "seventeen", "eighteen", "nineteen"];
+
+  var TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy",
+    "eighty", "ninety"];
+
+  var INDIAN_REGIONS = { IN: 1, PK: 1, BD: 1, NP: 1, LK: 1, MM: 1, MU: 1, BT: 1 };
+  var INDIAN_CURRENCIES = { INR: 1, PKR: 1, BDT: 1, NPR: 1, LKR: 1, MMK: 1 };
+
+  var MINOR_UNIT = {
+    INR: "paise", PKR: "paisa", NPR: "paisa", LKR: "cents", BDT: "poisha",
+    GBP: "pence", KWD: "fils", BHD: "fils", OMR: "baisa", JOD: "piastres",
+    EGP: "piastres", SAR: "halalas", QAR: "dirhams", AED: "fils"
+  };
+
+  var NO_MINOR = { JPY: 1, KRW: 1, VND: 1, CLP: 1, HUF: 1, IDR: 1 };
+
+  /* words for a plain whole number, grouped the way the country groups it */
+  function twoDigits(n) {
+    if (n < 20) return ONES[n];
+    return TENS[Math.floor(n / 10)] + (n % 10 ? "-" + ONES[n % 10] : "");
+  }
+
+  function threeDigits(n) {
+    var out = [];
+    if (n >= 100) {
+      out.push(ONES[Math.floor(n / 100)] + " hundred");
+      n %= 100;
+    }
+    if (n) out.push(twoDigits(n));
+    return out.join(" ");
+  }
+
+  /**
+   * words for a whole number.
+   * indian: … crore, lakh, thousand (2-digit groups after the first three)
+   * international: … billion, million, thousand (3-digit groups)
+   */
+  function wholeInWords(n, system, depth) {
+    n = Math.floor(Math.abs(n));
+    if (n === 0) return depth ? "" : "zero";
+
+    var parts = [];
+    var rest = n;
+
+    if (system === "indian") {
+      var crore = Math.floor(rest / 10000000);
+      rest %= 10000000;
+      var lakh = Math.floor(rest / 100000);
+      rest %= 100000;
+      var thousand = Math.floor(rest / 1000);
+      rest %= 1000;
+
+      if (crore) parts.push(wholeInWords(crore, system, depth + 1) + " crore");
+      if (lakh) parts.push(twoDigits(lakh) + " lakh");
+      if (thousand) parts.push(twoDigits(thousand) + " thousand");
+      if (rest) parts.push(threeDigits(rest));
+    } else {
+      var names = ["", " thousand", " million", " billion", " trillion"];
+      var groups = [];
+      while (rest > 0) {
+        groups.push(rest % 1000);
+        rest = Math.floor(rest / 1000);
+      }
+      for (var i = groups.length - 1; i >= 0; i--) {
+        if (!groups[i]) continue;
+        parts.push(threeDigits(groups[i]) + names[i]);
+      }
+    }
+
+    return parts.filter(Boolean).join(" ");
+  }
+
+  /** which grouping belongs to this person: "indian" or "international" */
+  function numberSystem(code) {
+    if (code && INDIAN_CURRENCIES[code]) return "indian";
+    try {
+      var language = navigator.language || navigator.userLanguage || "";
+      var region = (language.split("-")[1] || "").toUpperCase();
+      if (INDIAN_REGIONS[region]) return "indian";
+    } catch (e) {
+      /* ignore */
+    }
+    try {
+      var zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      if (/^(Asia\/(Kolkata|Calcutta|Karachi|Dhaka|Kathmandu|Colombo|Yangon)|Asia\/Calcutta)$/.test(zone)) {
+        return "indian";
+      }
+    } catch (e) {
+      /* ignore */
+    }
+    return "international";
+  }
+
+  var INVARIANT = /(yen|won|dong|taka|naira|baht|rand|yuan|ringgit|kyat|peso\b.*bolivar)$/i;
+
+  /** "Indian rupee" -> "Indian rupees", but "Japanese yen" stays as it is */
+  function currencyName(code, amount) {
+    var name = currencyInfo(code).name;
+    if (name === "Euro") name = "euro";
+    if (Math.abs(amount) === 1) return name;
+    if (/(yen|won|dong|taka|naira|baht|rand|yuan|ringgit|kyat)$/i.test(name)) return name;
+    if (/(real)$/i.test(name)) return name.replace(/real$/i, "reais");
+    if (/(krona)$/i.test(name)) return name.replace(/krona$/i, "kronor");
+    if (/(krone)$/i.test(name)) return name.replace(/krone$/i, "kroner");
+    return name + "s";
+  }
+
+  /**
+   * Money written out in words, in the grouping the device (or the currency)
+   * uses: "twelve lakh thirty-four thousand five hundred rupees".
+   */
+  function words(amount, options) {
+    var opts = options || {};
+    var code = opts.code || guessCurrency();
+    var system = opts.system || numberSystem(code);
+
+    if (typeof amount !== "number" || !isFinite(amount)) return "—";
+
+    var value = Math.abs(amount);
+    var whole = Math.floor(value + 1e-9);
+    var minor = NO_MINOR[code] ? 0 : Math.round((value - whole) * 100);
+    if (minor === 100) {
+      whole += 1;
+      minor = 0;
+    }
+
+    var text = wholeInWords(whole, system, 0) + " " + currencyName(code, whole);
+    if (minor) text += " and " + twoDigits(minor) + " " + (MINOR_UNIT[code] || "cents");
+
+    if (amount < 0) text = "minus " + text;
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  /**
+   * One readable line: "In words: Two thousand five hundred Indian rupees".
+   * For big amounts the other grouping is added, since lakh/crore and
+   * million/billion stop agreeing there.
+   */
+  function wordsLine(amount, options) {
+    var opts = options || {};
+    var code = opts.code || guessCurrency();
+    var prefix = opts.prefix === undefined ? "In words: " : opts.prefix;
+
+    if (typeof amount !== "number" || !isFinite(amount)) return prefix + "—";
+
+    var primary = words(amount, { code: code });
+    var alt = wordsOtherSystem(amount, code);
+    var text = prefix + primary;
+
+    if (Math.abs(amount) >= 100000 && alt.text !== primary) {
+      text += " · " + (alt.system === "indian" ? "Indian" : "international") + " system: " + alt.text;
+    }
+    return text;
+  }
+
+  /** the other grouping, when it says something different (lakh vs million) */
+  function wordsOtherSystem(amount, code) {
+    var primary = numberSystem(code);
+    var other = primary === "indian" ? "international" : "indian";
+    return {
+      system: other,
+      text: words(amount, { code: code, system: other })
+    };
+  }
+
   /* ---------------- offline badge ---------------- */
 
   function initOfflineBadge() {
@@ -696,6 +865,10 @@
     currency: guessCurrency,
     setCurrency: setCurrency,
     money: money,
+    words: words,
+    wordsLine: wordsLine,
+    wordsOtherSystem: wordsOtherSystem,
+    numberSystem: numberSystem,
     applyAccent: applyAccent,
     applyTheme: applyTheme,
     readTheme: readTheme

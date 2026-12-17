@@ -6,7 +6,7 @@
    fetch everything again and throw the old copies away.
 */
 
-var CACHE = "simple-tools-v5";
+var CACHE = "simple-tools-v6";
 
 var ASSETS = [
   "./",
@@ -31,6 +31,7 @@ var ASSETS = [
   "assets/js/shopping.js",
   "assets/js/discount.js",
   "assets/js/currency.js",
+  "assets/js/notes.js",
   "assets/img/bg-morning.jpg",
   "assets/img/bg-dunes.jpg",
   "assets/img/bg-fog.jpg",

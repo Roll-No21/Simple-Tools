@@ -19,7 +19,7 @@ works with no internet** once the page has loaded once.
 | Colours | `colors.html` | Pick a colour and **copy the code** as HEX, RGB, HSL, HSV or CMYK, with shades, a readability check and a saved palette. |
 | Shopping | `shopping.html` | Four boxes and two answers: **price, unit, budget, how much you want** → *you need to pay* and *money left*, and under that **how much you can get** with the whole budget. The **currency** follows your country and remembers your last choice. Every change is noted automatically; clearing the history asks first. The two unit pickers always agree — change one and the other follows — and every unit is spelled out (kg (kilogram), lb (pound)…), with the key at the foot of the page. Unit prices and a “which pack is cheaper” comparison sit in a folded **Advanced** panel. |
 | Discount | `discount.html` | Printed price and a discount in **percent or money off** → the price you pay, the money you save, and the real discount. Same switchable currency. Saved list of sums. |
-| Money | `currency.html` | **Any currency to any currency**, with USD, EUR and INR always on screen. Rates are fetched once and **saved for offline use**. |
+| Money | `currency.html` | **Count notes and coins** at the top: presets of notes (10, 50, 100, 500, 200, 20 by default), type how many you have and read the total; counts start at zero every visit, the presets are saved, and each total can be kept in a history. Below it, **any currency to any currency**, with USD, EUR and INR always on screen; rates are fetched once and **saved for offline use**. |
 
 ## Offline
 
@@ -52,6 +52,9 @@ Nothing is sent anywhere. These keys are kept in `localStorage`:
 | Light / dark choice | `st.theme` | 1 |
 | Saved colour palette | `st.colors` | 12 |
 | Added places (time page) | `st.zonesV2` | 8 |
+| Note presets (counting) | `st.notePresets` | 6 presets × 14 notes |
+| Preset in use | `st.notePreset` | 1 |
+| Saved counts | `st.countHistory` | 20 entries |
 | 24h / 12h preference | `st.use12` | 1 |
 | Time-zone used for “a particular time” | `st.srcZone` | 1 |
 | Chosen currency (shopping, discount) | `st.currency` | 1 |
@@ -90,6 +93,10 @@ the files directly with `file://` still works, only offline caching is skipped.
   and daylight saving come from the browser's own database.
 * **Unit prices** turn everything into a price per gram (1 kg = 1000 g,
   1 lb = 453.59237 g, 1 oz = 28.3495 g), then multiply by the grams you want.
+* **Money in words** follows the reader's grouping: the Indian system (thousand,
+  lakh, crore) for Indian, Pakistani, Bangladeshi, Nepali and Sri Lankan money or
+  devices, and the international system (thousand, million, billion) elsewhere.
+  Large amounts show the other grouping as a second note.
 * **Exchange rates** come from [open.er-api.com](https://www.exchangerate-api.com) when
   there is a connection, are cached with a timestamp, and fall back to a built-in
   approximate table if the page has never been online.
@@ -109,7 +116,7 @@ assets/css/style.css
 assets/js/common.js        shared: storage, theme, favourites, background, offline badge
 assets/js/home.js  date.js  special.js
 assets/js/timezones.js  calculator.js  colors.js
-assets/js/shopping.js  discount.js  currency.js
+assets/js/shopping.js  discount.js  currency.js  notes.js
 assets/img/bg-*.jpg        background photographs
 assets/img/icon.svg        app icon
 ```
