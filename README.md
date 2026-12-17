@@ -70,6 +70,9 @@ changes the button colour and light/dark mode, and can reset all saved data.
 * Warm, paper-like cards that become dark glass in dark mode. The theme follows the
   device setting until you choose one.
 * One accent colour drives every button, chip and highlight.
+* The icon is a **spanner on a sage tile** — the same drawing in the browser tab,
+  the header chip, the home-screen icon and the manifest — generated as vector plus
+  32/180/192/512 px PNGs.
 * Everything respects `prefers-reduced-motion` and works down to small phone screens.
 
 ## Running it
@@ -118,7 +121,8 @@ assets/js/home.js  date.js  special.js
 assets/js/timezones.js  calculator.js  colors.js
 assets/js/shopping.js  discount.js  currency.js  notes.js
 assets/img/bg-*.jpg        background photographs
-assets/img/icon.svg        app icon
+assets/img/icon.svg        app icon (a spanner on a sage tile), plus
+                           icon-32/192/512.png and apple-touch-icon.png
 ```
 
 When you change any file, bump `CACHE` in `sw.js` so returning visitors get the new
