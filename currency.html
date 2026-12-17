@@ -47,6 +47,53 @@
 
   <main class="wrap">
 
+    <section class="card" aria-labelledby="countTitle">
+      <div class="section-head">
+        <div>
+          <p class="hero-greet">Count notes 💴</p>
+          <h2 id="countTitle" style="font-size:clamp(1.2rem,3vw,1.55rem)">How much money is here?</h2>
+        </div>
+        <label class="currency-pick" for="countCurrency">
+          <span class="sr-only">Currency of these notes</span>
+          <select class="select" id="countCurrency" aria-label="Currency of these notes"></select>
+        </label>
+      </div>
+
+      <div class="presets" id="presetBar" role="group" aria-label="Money presets"></div>
+      <p class="hint" id="presetHint">Counts start at zero every time you open this page; the notes in each preset are saved.</p>
+
+      <div class="count-grid" id="countGrid"></div>
+      <button class="link-btn" id="addNoteBtn" type="button">+ Add a note to this preset</button>
+
+      <div class="pay-row">
+        <div class="pay-box lead">
+          <span class="stat-label">Total</span>
+          <span class="pay-value" id="countTotal">—</span>
+          <span class="stat-note" id="countPieces">nothing counted yet</span>
+        </div>
+        <div class="pay-box">
+          <span class="stat-label">Notes &amp; coins</span>
+          <span class="pay-value" id="countKinds">0</span>
+          <span class="stat-note" id="countBreakdown">—</span>
+        </div>
+      </div>
+      <p class="words-line" id="countWords">—</p>
+
+      <div class="row" style="margin-top:14px">
+        <button class="btn btn-primary" id="saveCount" type="button">Calculate total &amp; save</button>
+        <button class="btn btn-ghost" id="countClearBtn" type="button">Clear the counts</button>
+      </div>
+
+      <div class="section-head" style="margin-top:24px">
+        <h3 style="font-size:1rem">Saved counts</h3>
+        <div class="row" style="gap:8px;align-items:center">
+          <span class="hint" id="countKept">0 kept</span>
+          <button class="btn btn-sm btn-ghost" id="clearCounts" type="button">Clear all</button>
+        </div>
+      </div>
+      <div class="note-list" id="countHistory"></div>
+    </section>
+
     <section class="card" aria-labelledby="pageTitle">
       <p class="hero-greet">Money converter</p>
       <h1 class="hero-title" id="pageTitle" style="font-size:clamp(1.4rem,3.6vw,1.9rem)">Any currency to any currency</h1>
@@ -71,6 +118,7 @@
         <span class="val" id="result">—</span>
         <span class="muted" id="resultNote">—</span>
       </div>
+      <p class="words-line" id="resultWords">—</p>
 
       <div class="rate-line">
         <span id="rateFrom">—</span>
@@ -123,11 +171,21 @@
 
   </main>
 
+  <dialog class="confirm" id="countDialog" aria-labelledby="countDialogTitle">
+    <h2 id="countDialogTitle">Clear the saved counts?</h2>
+    <p id="countDialogText">Every saved count on this page will be deleted. This cannot be undone.</p>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-ghost" id="countDialogNo" type="button">Keep them</button>
+      <button class="btn btn-primary" id="countDialogYes" type="button">Clear all</button>
+    </div>
+  </dialog>
+
   <footer class="site-footer wrap">
     <p>Simple Tools · conversions and saved rates stay on this device</p>
   </footer>
 
   <script src="assets/js/common.js"></script>
   <script src="assets/js/currency.js"></script>
+  <script src="assets/js/notes.js"></script>
 </body>
 </html>

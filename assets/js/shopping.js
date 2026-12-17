@@ -153,6 +153,7 @@
       el("leftNote").textContent = "out of " + (isNaN(state.budget) ? "—" : money(state.budget));
       el("budgetBar").style.width = "0%";
       el("budgetNote").textContent = "Waiting for the price and the quantity.";
+      if (el("payWords")) el("payWords").textContent = "—";
       el("leftBox").classList.remove("short");
       renderAfford(null);
       renderAdvanced(state, null);
@@ -161,6 +162,7 @@
 
     el("payOut").textContent = money(result.pay);
     el("payNote").textContent = result.wantText + " at " + perUnitText(result);
+    if (el("payWords")) el("payWords").textContent = ST.wordsLine(result.pay, { code: currency });
 
     if (result.left === null) {
       el("leftOut").textContent = "—";

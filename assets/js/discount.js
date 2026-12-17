@@ -71,6 +71,9 @@
     var valid = r.price > 0;
 
     el("finalOut").textContent = valid ? money(r.paid) : "—";
+    if (el("finalWords")) {
+      el("finalWords").textContent = valid ? ST.wordsLine(r.paid, { code: currency }) : "—";
+    }
     el("savedOut").textContent = valid ? money(r.saving) : "—";
     el("pctOut").textContent = valid ? Math.round(r.percent * 10) / 10 + "%" : "—";
 

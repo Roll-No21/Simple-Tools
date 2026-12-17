@@ -1604,6 +1604,134 @@ button.unit-chip:focus-visible {
   background: color-mix(in srgb, var(--accent) 12%, var(--field));
 }
 
+/* ---------- counting notes ---------- */
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.preset-wrap { display: inline-flex; align-items: stretch; }
+
+.preset {
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 7px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+
+.preset:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); color: var(--ink); }
+
+.preset[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-ink);
+}
+
+.preset.new {
+  border-style: dashed;
+  color: color-mix(in srgb, var(--accent) 60%, var(--ink));
+}
+
+.preset-del {
+  border: 0;
+  background: none;
+  color: var(--ink-faint);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+.preset-del:hover { color: #b4553f; }
+
+.count-grid {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.count-row {
+  display: grid;
+  grid-template-columns: auto 88px auto 96px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-soft);
+  background: var(--field);
+}
+
+.count-sym {
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  min-width: 1.1em;
+  text-align: center;
+}
+
+.count-times { color: var(--ink-faint); font-size: 0.86rem; }
+
+.count-row .denom,
+.count-row .count-qty {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.98rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed var(--line);
+  padding: 3px 0;
+}
+
+.count-row .denom { font-weight: 700; }
+.count-row .count-qty { font-weight: 600; color: var(--ink); }
+
+.count-row .denom:focus,
+.count-row .count-qty:focus {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+  border-radius: 4px;
+  border-bottom-color: transparent;
+}
+
+.count-row .count-qty::placeholder { color: var(--ink-faint); }
+
+.count-line {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.words-line {
+  margin: 10px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 520px) {
+  .count-row {
+    grid-template-columns: auto 66px auto 76px 1fr auto;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .count-line { font-size: 0.86rem; }
+}
+
 /* ---------- misc bits ---------- */
 
 .sr-only {
